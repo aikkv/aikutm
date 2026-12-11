@@ -164,8 +164,21 @@ const GTM_ID = 'GTM-NPWF7NVP';
   input::placeholder, textarea::placeholder { color: #718078; opacity: 1; }
   input:read-only:not([type=file]) { background: #eef4ec; }
   textarea { resize: vertical; }
-  .button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 7px 12px; border-radius: 7px; border: 1px solid #cbd3c8; font-size: .84rem; font-weight: 700; color: var(--green); background: #fffef9; cursor: pointer; }
+  .button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 7px 12px; border-radius: 7px; border: 1px solid #cbd3c8; font-size: .84rem; font-weight: 700; color: var(--green); background: #fffef9; cursor: pointer; text-decoration: none; }
   .button:hover:not(:disabled) { background: #e4f3e2; }
+  .link-btn { padding: 2px 6px; border: 0; border-radius: 5px; background: transparent; color: var(--green); font-size: .8rem; font-weight: 600; cursor: pointer; text-decoration: underline; }
+  .link-btn:hover { background: #e6f0e8; }
+  .maker-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap;
+    margin-bottom: 14px; padding: 12px 16px; border-radius: 13px;
+    border: 1px solid #bbd7b9; background: #eef8ef;
+  }
+  .maker-banner-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .maker-banner-text strong { font-size: .88rem; color: var(--green); }
+  .maker-banner-text span { font-size: .78rem; color: var(--muted); }
+  .maker-banner-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .maker-banner-form input { width: 180px; min-height: 36px; padding: 5px 9px; font-size: .84rem; }
+  .maker-banner-form .button { min-height: 36px; padding: 5px 12px; }
   .primary { color: #fff; background: var(--green); border-color: var(--green); }
   .primary:hover:not(:disabled) { background: #236049; }
   .button.danger { color: #8b2723; border-color: #dfada9; background: #fff6f5; }
@@ -185,8 +198,14 @@ const GTM_ID = 'GTM-NPWF7NVP';
   .checks li:last-child { border-bottom: 0; }
   .passed { color: #28543b; }
   #history-card { margin: 16px 0 32px; }
+  .history-head-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .history-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .history-confirm { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: .82rem; color: #8b2723; font-weight: 600; }
+  .maker-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: .82rem; color: var(--muted); }
+  .maker-bar strong { color: #172b25; font-family: var(--mono); }
+  .maker-edit-form { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .maker-edit-form input { width: 200px; min-height: 34px; padding: 4px 8px; font-size: .82rem; }
+  .maker-edit-form .button { min-height: 34px; padding: 4px 10px; font-size: .8rem; }
   .history { max-height: 320px; overflow: auto; }
   .history li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; align-items: center; }
   .history-meta { display: inline-flex; align-items: center; gap: 8px; justify-self: end; }
@@ -232,6 +251,18 @@ const GTM_ID = 'GTM-NPWF7NVP';
       <p id="config-status" role="status">正在读取枚举配置…</p>
       <label class="button file-control">选择 enums.json<input id="config-file" type="file" accept=".json,application/json" aria-label="选择 enums.json"></label>
     </div>
+  </div>
+
+  <div id="maker-banner" class="maker-banner" hidden>
+    <div class="maker-banner-text">
+      <strong>首次使用：填一下你的名字 / 代号</strong>
+      <span>生成链接时会记进团队记录，方便区分是谁建的（可随时在下方修改，不填则记为 anonymous）。</span>
+    </div>
+    <form id="maker-banner-form" class="maker-banner-form">
+      <input id="maker-banner-input" type="text" maxlength="40" placeholder="如 alice、bob" aria-label="你的名字或代号" autocomplete="name">
+      <button class="button primary" type="submit">保存</button>
+      <button id="maker-banner-skip" class="button" type="button">跳过</button>
+    </form>
   </div>
 
   <details class="guide" open>
@@ -550,7 +581,10 @@ const GTM_ID = 'GTM-NPWF7NVP';
 
   <section class="card" id="history-card" aria-labelledby="history-title">
     <div class="heading">
-      <h2 id="history-title">生成历史 <small id="history-count"></small></h2>
+      <div class="history-head-left">
+        <h2 id="history-title">我的最近记录（本机） <small id="history-count"></small></h2>
+        <a id="team-history-link" class="button" href="https://us.posthog.com/project/809428/activity/explore" target="_blank" rel="noopener noreferrer">团队全部记录 ↗</a>
+      </div>
       <div class="history-actions">
         <button id="clear-history" class="button" type="button" disabled>清空</button>
         <span id="clear-confirm" class="history-confirm" hidden>
@@ -561,6 +595,15 @@ const GTM_ID = 'GTM-NPWF7NVP';
         <button id="export" class="button" type="button" disabled>导出 CSV</button>
       </div>
     </div>
+    <div class="maker-bar">
+      <span>当前制作人：<strong id="maker-display">anonymous</strong></span>
+      <button id="maker-edit-btn" class="link-btn" type="button">修改</button>
+      <form id="maker-edit-form" class="maker-edit-form" hidden>
+        <input id="maker-edit-input" type="text" maxlength="40" placeholder="输入名字或代号（留空记为 anonymous）" aria-label="修改制作人名字或代号">
+        <button class="button primary" type="submit">保存</button>
+        <button id="maker-edit-cancel" class="button" type="button">取消</button>
+      </form>
+    </div>
     <p id="history-note" class="empty">本浏览器最多保存最近 50 条。</p>
     <ul id="history" class="history"></ul>
   </section>
@@ -568,11 +611,12 @@ const GTM_ID = 'GTM-NPWF7NVP';
 <script>
 'use strict';
 
-// PostHog 配置（默认留空；填入 POSTHOG_KEY 后自动加载 posthog-js 并在生成时上报 utm_link_generated）
-const POSTHOG_KEY = '';
-const POSTHOG_HOST = '';
+// PostHog 配置（按需在点「生成链接」时加载 posthog-js 并上报 utm_link_generated，页面加载时不发请求）
+const POSTHOG_KEY = 'phc_oCBWA82QsMLodMCLDUaZzPvQJWSKEiVHhaSBigm2nX7Y';
+const POSTHOG_HOST = 'https://us.i.posthog.com';
 
 const STORAGE_KEY = 'utm-tool-history-v2';
+const MAKER_KEY = 'utm-tool-maker';
 const CACHE_PREFIX = 'utm-tool-cache-v3:';
 const CACHE_LIMIT = 30;
 const SLUG = /^[a-z0-9_]+$/;
@@ -705,9 +749,13 @@ function pushDataLayerEvent(event, params) {
   window.dataLayer.push({ event, event_id: createEventId(), ...params });
 }
 
-function initPostHog() {
+let posthogInitialized = false;
+
+function ensurePostHogInitialized() {
   const key = String(POSTHOG_KEY || '').trim();
-  if (!key) return;
+  if (!key) return false;
+  if (posthogInitialized) return true;
+  posthogInitialized = true;
   const host = String(POSTHOG_HOST || '').trim() || 'https://us.i.posthog.com';
   const assetsHost = host.replace('.i.posthog.com', '-assets.i.posthog.com');
   !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split('.');2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement('script')).type='text/javascript',p.crossOrigin='anonymous',p.async=!0,p.src=assetsHost+'/static/array.js',(r=t.getElementsByTagName('script')[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a='posthog',u.people=u.people||[],u.toString=function(t){var e='posthog';return'posthog'!==a&&(e+='.'+a),t||(e+=' (stub)'),e},u.people.toString=function(){return u.toString(1)+'.people (stub)'},o='init capture register register_once unregister opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing reset'.split(' '),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
@@ -716,15 +764,50 @@ function initPostHog() {
     autocapture: false,
     capture_pageview: false,
     capture_pageleave: false,
-    disable_session_recording: true
+    disable_session_recording: true,
+    disable_surveys: true,
+    advanced_disable_feature_flags: true,
+    advanced_disable_feature_flags_on_first_load: true,
+    persistence: 'localStorage'
   });
+  return true;
 }
 
 function capturePostHogEvent(event, params) {
-  if (!String(POSTHOG_KEY || '').trim()) return;
+  if (!ensurePostHogInitialized()) return;
   if (window.posthog && typeof window.posthog.capture === 'function') {
     window.posthog.capture(event, params);
   }
+}
+
+function readStoredMaker() {
+  try {
+    return localStorage.getItem(MAKER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredMaker(val) {
+  const clean = String(val || '').trim().slice(0, 40);
+  try {
+    localStorage.setItem(MAKER_KEY, clean);
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+  return clean;
+}
+
+function currentMaker() {
+  const saved = readStoredMaker();
+  return saved && saved.trim() ? saved.trim() : 'anonymous';
+}
+
+function renderMakerUI() {
+  const saved = readStoredMaker();
+  const display = saved && saved.trim() ? saved.trim() : 'anonymous';
+  $('maker-display').textContent = display;
+  $('maker-banner').hidden = saved !== null;
 }
 
 /* Field localStorage cache */
@@ -1533,7 +1616,7 @@ $('generator').addEventListener('submit', event => {
     }
 
     pushDataLayerEvent('utm_generate', eventParams);
-    capturePostHogEvent('utm_link_generated', eventParams);
+    capturePostHogEvent('utm_link_generated', { ...eventParams, maker: currentMaker() });
     historyRows = [row, ...historyRows].slice(0, 50);
     saveHistory();
     renderHistory();
@@ -1807,7 +1890,39 @@ $('export').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(localUrl), 1000);
 });
 
-initPostHog();
+$('maker-banner-form').addEventListener('submit', event => {
+  event.preventDefault();
+  saveStoredMaker($('maker-banner-input').value);
+  renderMakerUI();
+});
+
+$('maker-banner-skip').addEventListener('click', () => {
+  saveStoredMaker('');
+  renderMakerUI();
+});
+
+$('maker-edit-btn').addEventListener('click', () => {
+  const saved = readStoredMaker();
+  $('maker-edit-input').value = saved ? saved.trim() : '';
+  $('maker-edit-btn').hidden = true;
+  $('maker-edit-form').hidden = false;
+  $('maker-edit-input').focus();
+});
+
+$('maker-edit-cancel').addEventListener('click', () => {
+  $('maker-edit-form').hidden = true;
+  $('maker-edit-btn').hidden = false;
+});
+
+$('maker-edit-form').addEventListener('submit', event => {
+  event.preventDefault();
+  saveStoredMaker($('maker-edit-input').value);
+  $('maker-edit-form').hidden = true;
+  $('maker-edit-btn').hidden = false;
+  renderMakerUI();
+});
+
+renderMakerUI();
 initComboboxes();
 $('month').value = currentMonth();
 loadHistory();
