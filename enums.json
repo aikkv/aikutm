@@ -92,12 +92,11 @@
     { "value": "global", "label": "不限" }
   ],
   "goal": [
-    { "value": "traffic", "label": "引流访问（对应 page_view）" },
-    { "value": "view", "label": "看剧/看内容（对应 view_content）" },
-    { "value": "reg", "label": "注册（对应 sign_up）" },
-    { "value": "trial", "label": "开始试用（对应 start_trial）" },
-    { "value": "purchase", "label": "付费（对应 purchase，首购、充值、订阅都算）" },
-    { "value": "install", "label": "添加到主屏（仅 PWA；H5 用户不适用）" },
-    { "value": "retarget", "label": "召回老用户（按 purchase 或 sign_up 看效果）" }
+    { "value": "traffic", "label": "看第 1 集（episode_start）" },
+    { "value": "reg", "label": "注册（sign_up，第 2 集起）" },
+    { "value": "first_pay", "label": "首充（第一次买金币或畅看卡）" },
+    { "value": "pass", "label": "买畅看卡（pass_purchase）" },
+    { "value": "retarget", "label": "召回老用户（看回访和复充）" },
+    { "value": "install", "label": "添加到主屏（仅 PWA）" }
   ]
 }

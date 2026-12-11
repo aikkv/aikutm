@@ -398,7 +398,7 @@ const GTM_ID = 'GTM-NPWF7NVP';
                   <label for="goal">目标（Goal）<small>选填</small></label>
                   <span class="info-wrap align-left">
                     <button type="button" class="info-btn" aria-label="查看目标示例" aria-expanded="false" aria-describedby="tip-goal">ⓘ</button>
-                    <span class="tooltip" id="tip-goal" role="tooltip">示例：traffic 引流访问（page_view）、view 看剧/看内容（view_content）、reg 注册（sign_up）、trial 开始试用（start_trial）、purchase 付费（purchase）、install 添加到主屏（仅 PWA）、retarget 召回老用户</span>
+                    <span class="tooltip" id="tip-goal" role="tooltip">示例：traffic 看第 1 集（episode_start）、reg 注册（sign_up，第 2 集起）、first_pay 首充（第一次买金币或畅看卡）、pass 买畅看卡（pass_purchase）、retarget 召回老用户、install 添加到主屏（仅 PWA）</span>
                   </span>
                 </div>
                 <p class="field-desc">这次推广想让用户做到哪一步，H5 和 PWA 通用；对应追踪里的事件，复盘按这个事件算转化。可留空。</p>
@@ -407,7 +407,7 @@ const GTM_ID = 'GTM-NPWF7NVP';
                     <div class="combo-input-wrap">
                       <input id="goal" class="mono combo-input" type="text"
                         role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="combo-list-goal"
-                        placeholder="如 traffic、reg、purchase（可留空）"
+                        placeholder="如 traffic、reg、first_pay（可留空）"
                         spellcheck="false" autocapitalize="none" autocomplete="off">
                       <button type="button" class="combo-toggle" tabindex="-1" aria-label="展开目标候选">▾</button>
                     </div>
@@ -477,16 +477,16 @@ const GTM_ID = 'GTM-NPWF7NVP';
                     <label for="content-part">素材名（utm_content）<small>选填</small></label>
                     <span class="info-wrap align-left">
                       <button type="button" class="info-btn" aria-label="查看素材名示例" aria-expanded="false" aria-describedby="tip-content">ⓘ</button>
-                      <span class="tooltip" id="tip-content" role="tooltip">示例：video_hook01、banner_red（空格和 - 会自动转为 _；不填则不带 utm_content）</span>
+                      <span class="tooltip" id="tip-content" role="tooltip">示例：d03_tr2（广告素材按 剧ID_预告版本 命名，其他素材自由命名；空格和 - 会自动转为 _，不填则不带 utm_content）</span>
                     </span>
                   </div>
-                  <p class="field-desc">区分同一活动里的不同素材，比如 video_hook01、banner_red。不填也能生成。</p>
+                  <p class="field-desc">广告素材写 剧ID_预告版本，如 d03_tr2；其他素材自由命名</p>
                   <div class="field-control">
                     <div class="combobox" data-combo="content-part">
                       <div class="combo-input-wrap">
                         <input id="content-part" class="mono combo-input" type="text"
                           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="combo-list-content-part"
-                          placeholder="如 video_hook01、banner_red（可留空）"
+                          placeholder="如 d03_tr2（可留空）"
                           spellcheck="false" autocapitalize="none" autocomplete="off">
                         <button type="button" class="combo-toggle" tabindex="-1" aria-label="展开素材名候选">▾</button>
                       </div>
