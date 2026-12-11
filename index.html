@@ -270,7 +270,7 @@ const GTM_ID = 'GTM-NPWF7NVP';
                   <span class="tooltip" id="tip-medium" role="tooltip">示例：ad_network（广告网络）、paid_search（Google 搜索广告）、kol（付费达人）</span>
                 </span>
               </div>
-              <p class="field-desc">报表靠它分组，固定下拉选择。选好后，Source 候选显示该类别的常用平台。</p>
+              <p class="field-desc">报表靠它分组，固定下拉选择。选好后，Source 候选优先排该类别的常用平台。</p>
               <div class="field-control"><select id="medium" required></select></div>
             </div>
 
@@ -753,6 +753,7 @@ function readConfig(json) {
   }
   const mediumList = [];
   const mediumMap = new Map();
+  const allSourceMap = new Map();
   for (const entry of json.medium) {
     if (!isObject(entry) || typeof entry.value !== 'string' || typeof entry.label !== 'string' || !entry.label.trim()) {
       throw new Error('medium 的每项须包含 value、label 和 sources。');
@@ -792,6 +793,9 @@ function readConfig(json) {
       };
       sourceList.push(normalized);
       sourceMap.set(src.value, normalized);
+      if (!allSourceMap.has(src.value)) {
+        allSourceMap.set(src.value, { value: normalized.value, label: normalized.label });
+      }
     }
     const normalizedMedium = {
       value: entry.value,
@@ -803,13 +807,24 @@ function readConfig(json) {
     mediumMap.set(entry.value, normalizedMedium);
   }
 
+  const preferredOrder = ['meta', 'tiktok', 'x', 'google', 'telegram', 'reddit', 'discord', 'youtube', 'instagram', 'onlyfans'];
+  const allSources = [];
+  for (const key of preferredOrder) {
+    if (allSourceMap.has(key)) allSources.push(allSourceMap.get(key));
+  }
+  for (const [key, item] of allSourceMap) {
+    if (!preferredOrder.includes(key)) allSources.push(item);
+  }
+
   return {
     domains,
     products,
     geo,
     goal,
     mediumList,
-    mediumMap
+    mediumMap,
+    allSources,
+    allSourceMap
   };
 }
 
@@ -828,6 +843,13 @@ function setOptions(id, list) {
 
 function sourceItems(medium) {
   return config?.mediumMap.get(medium)?.sources || [];
+}
+
+function mergedSourcePresets(medium) {
+  const primary = sourceItems(medium);
+  const seen = new Set(primary.map(item => item.value));
+  const rest = (config?.allSources || []).filter(item => !seen.has(item.value));
+  return [...primary, ...rest];
 }
 
 function sourceEntry(medium, source) {
@@ -868,8 +890,8 @@ function getPresetGroups(id) {
     case 'landing-url':
       return config.domains.length ? [{ title: '预设', items: config.domains }] : [];
     case 'source': {
-      const primary = sourceItems(value('medium'));
-      return primary.length ? [{ title: '常用', items: primary }] : [];
+      const merged = mergedSourcePresets(value('medium'));
+      return merged.length ? [{ title: '常用', items: merged }] : [];
     }
     case 'product':
       return config.products.length ? [{ title: '预设', items: config.products }] : [];
@@ -908,7 +930,7 @@ function getCandidateSections(id, queryText) {
 
   if (id === 'source') {
     const sections = [];
-    const primaryPresets = sourceItems(value('medium'));
+    const mergedPresets = mergedSourcePresets(value('medium'));
 
     const recentItems = cachedValues
       .map(val => ({ value: val, label: labelMap.get(val) || '', cached: true, custom: false }))
@@ -917,7 +939,7 @@ function getCandidateSections(id, queryText) {
       sections.push({ title: '最近使用', items: recentItems });
     }
 
-    const commonItems = primaryPresets
+    const commonItems = mergedPresets
       .filter(item => !cachedSet.has(item.value) && matchesQuery(item.value, item.label))
       .map(item => ({ value: item.value, label: item.label, cached: false, custom: false }));
     if (commonItems.length) {
@@ -928,7 +950,7 @@ function getCandidateSections(id, queryText) {
     const normInput = normalizeSlug(rawInput);
     const existingValues = new Set([
       ...cachedValues.map(normalizeSlug),
-      ...primaryPresets.map(item => normalizeSlug(item.value))
+      ...mergedPresets.map(item => normalizeSlug(item.value))
     ]);
     if (rawInput && !existingValues.has(normInput)) {
       sections.push({
