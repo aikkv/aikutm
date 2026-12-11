@@ -1,0 +1,1680 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- GTM Container ID: GTM-NPWF7NVP（切换容器时同步改下方常量与 body 开头的 noscript iframe） -->
+<!-- Google Tag Manager -->
+<script>
+const GTM_ID = 'GTM-NPWF7NVP';
+(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer',GTM_ID);
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>UTM 链接工具</title>
+<style>
+  :root {
+    font: 16px/1.5 system-ui, -apple-system, "PingFang SC", sans-serif;
+    color: #172b25;
+    background: #f1f3ec;
+    --paper: #fffef9;
+    --line: #d8ddd2;
+    --muted: #52635a;
+    --green: #194d3c;
+    --mint: #d9f4dc;
+    --warn-bg: #fff6d6;
+    --warn-border: #e5c66b;
+    --warn-text: #7a4f01;
+    --mono: ui-monospace, "SF Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; }
+  h1, h2, p { margin: 0; }
+  h2 { font-size: 1.3rem; letter-spacing: -.03em; }
+  code, .mono { font-family: var(--mono); }
+  code { overflow-wrap: anywhere; }
+  .wrap { width: min(1180px, calc(100% - 64px)); margin-inline: auto; }
+  .intro { display: flex; align-items: end; justify-content: space-between; gap: 20px; padding-block: 28px 18px; }
+  h1 { font-size: clamp(1.9rem, 4.5vw, 2.8rem); line-height: 1.12; letter-spacing: -.045em; }
+  .intro p { color: var(--muted); margin-top: 6px; font-size: .9rem; }
+  .config { display: flex; align-items: center; gap: 9px 12px; flex-wrap: wrap; justify-content: flex-end; text-align: right; }
+  .config #config-status { margin: 0; font-size: .82rem; }
+  .file-control { position: relative; cursor: pointer; }
+  .file-control input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+  .file-control:focus-within, :focus-visible { outline: 3px solid #438e68; outline-offset: 2px; }
+
+  /* Collapsible guide */
+  .guide { margin-bottom: 16px; border: 1px solid var(--line); background: var(--paper); border-radius: 13px; padding: 12px 16px; }
+  .guide summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: .9rem; font-weight: 700; color: var(--green); list-style: none; user-select: none; flex-wrap: wrap; }
+  .guide summary::-webkit-details-marker { display: none; }
+  .guide summary::before { content: '▸'; display: inline-block; transition: transform .15s ease; font-size: .85rem; }
+  .guide[open] summary::before { transform: rotate(90deg); }
+  .guide-brief { font-weight: 400; color: var(--muted); font-size: .82rem; }
+  .guide-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 2px; padding: 0; list-style: none; }
+  .guide-steps li { background: #f6f8f2; border: 1px solid #e2e7dc; border-radius: 9px; padding: 10px 12px; font-size: .82rem; line-height: 1.45; }
+  .guide-steps strong { display: block; color: var(--green); font-size: .84rem; margin-bottom: 2px; }
+  .guide-steps span { color: var(--muted); }
+
+  .columns { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .card { border: 1px solid var(--line); background: var(--paper); border-radius: 15px; padding: 20px; min-width: 0; }
+  .heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .heading small, .hint, .empty { color: var(--muted); font-size: .8rem; }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+  .span-2 { grid-column: 1 / -1; }
+  .section { margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--line); }
+  .section .hint { display: block; margin-top: 8px; }
+
+  /* Collapsible more options */
+  .more-options { margin-top: 15px; border: 1px solid var(--line); background: #f8faf5; border-radius: 11px; padding: 11px 14px; }
+  .more-options summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: .86rem; font-weight: 700; color: var(--green); list-style: none; user-select: none; }
+  .more-options summary::-webkit-details-marker { display: none; }
+  .more-options summary::before { content: '▸'; display: inline-block; transition: transform .15s ease; font-size: .82rem; }
+  .more-options[open] summary::before { transform: rotate(90deg); }
+  .more-options-body { margin-top: 13px; padding-top: 13px; border-top: 1px solid #e2e7dc; }
+
+  /* Fields, descriptions, and info tooltips */
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .field-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: .84rem; font-weight: 650; line-height: 1.3; }
+  .field-head label, .field-head .group-title { cursor: pointer; }
+  .field-head small { font-weight: 400; color: var(--muted); font-size: .76rem; }
+  .sub-label { display: block; font-size: .76rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .field-desc { color: var(--muted); font-size: .75rem; line-height: 1.45; font-weight: 400; }
+  .field-control { margin-top: auto; padding-top: 2px; }
+  .norm-hint { color: var(--muted); font-size: .74rem; line-height: 1.35; margin-top: 3px; }
+
+  .info-wrap { position: relative; display: inline-flex; align-items: center; }
+  .info-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%;
+    background: transparent; color: #5d7267; font-size: .82rem; line-height: 1;
+    cursor: pointer; transition: color .12s ease, background-color .12s ease;
+  }
+  .info-btn:hover, .info-wrap.is-open .info-btn { color: var(--green); background: #e6f0e8; }
+  .tooltip {
+    position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+    width: max-content; max-width: min(280px, 78vw);
+    padding: 8px 10px; border-radius: 8px;
+    background: #172b25; color: #f6fff7;
+    font-size: .76rem; font-weight: 400; line-height: 1.45;
+    box-shadow: 0 8px 20px rgba(23, 43, 37, .22);
+    z-index: 50; pointer-events: none;
+    opacity: 0; visibility: hidden; transition: opacity .12s ease;
+  }
+  .tooltip::after {
+    content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+    border: 5px solid transparent; border-top-color: #172b25;
+  }
+  .info-wrap:hover .tooltip,
+  .info-wrap:focus-within .tooltip,
+  .info-wrap.is-open .tooltip { opacity: 1; visibility: visible; }
+  .info-wrap.align-left .tooltip { left: 0; transform: none; }
+  .info-wrap.align-left .tooltip::after { left: 9px; transform: none; }
+  .info-wrap.align-right .tooltip { left: auto; right: 0; transform: none; }
+  .info-wrap.align-right .tooltip::after { left: auto; right: 9px; transform: none; }
+
+  /* Combobox */
+  .combobox { position: relative; width: 100%; min-width: 0; }
+  .combo-input-wrap { position: relative; display: flex; align-items: center; }
+  .combo-input { padding-right: 32px !important; }
+  .combo-toggle {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    width: 26px; height: 28px; padding: 0; border: 0; border-radius: 5px;
+    background: transparent; color: #5d7267; font-size: .78rem; line-height: 1;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .combo-toggle:hover { background: #ebf3ec; color: var(--green); }
+  .combobox.is-readonly .combo-toggle { display: none; }
+  .combo-menu {
+    position: absolute; left: 0; right: 0; top: calc(100% + 4px);
+    max-height: 264px; overflow-y: auto; overscroll-behavior: contain;
+    background: #fff; border: 1px solid #b8c5b6; border-radius: 9px;
+    box-shadow: 0 12px 28px rgba(23, 43, 37, .15);
+    z-index: 40; padding: 4px 0;
+  }
+  .combo-group {
+    padding: 6px 10px 3px;
+    font-size: .71rem; font-weight: 700; color: #5d7267; letter-spacing: .02em;
+    background: #f8faf6; border-top: 1px solid #ebefe8;
+  }
+  .combo-group:first-child { border-top: 0; }
+  .combo-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 10px; cursor: pointer; font-size: .83rem; line-height: 1.35;
+    transition: background-color .08s ease;
+  }
+  .combo-item:hover, .combo-item.is-active { background: #e8f4ea; }
+  .combo-item-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 5px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+  .combo-val { font-family: var(--mono); font-weight: 600; color: #172b25; }
+  .combo-label { color: var(--muted); font-size: .77rem; }
+  .combo-custom { color: var(--green); font-weight: 600; }
+  .combo-del {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px;
+    background: transparent; color: #6e7f76; font-size: 1rem; line-height: 1;
+    cursor: pointer;
+  }
+  .combo-del:hover { background: #f6dedc; color: #8b2723; }
+
+  input, select, textarea, button { font: inherit; }
+  input:not([type=file]), select, textarea { width: 100%; min-width: 0; min-height: 40px; padding: 7px 10px; color: inherit; background: #fff; border: 1px solid #cbd3c8; border-radius: 7px; font-size: .86rem; }
+  select { text-overflow: ellipsis; }
+  input::placeholder, textarea::placeholder { color: #718078; opacity: 1; }
+  input:read-only:not([type=file]) { background: #eef4ec; }
+  textarea { resize: vertical; }
+  .button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 7px 12px; border-radius: 7px; border: 1px solid #cbd3c8; font-size: .84rem; font-weight: 700; color: var(--green); background: #fffef9; cursor: pointer; }
+  .button:hover:not(:disabled) { background: #e4f3e2; }
+  .primary { color: #fff; background: var(--green); border-color: var(--green); }
+  .primary:hover:not(:disabled) { background: #236049; }
+  .button:disabled, fieldset:disabled { opacity: .58; cursor: default; }
+  .actions { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+  .side { display: grid; gap: 16px; min-width: 0; }
+  .result { background: var(--mint); border-color: #bbd7b9; }
+  #generated-url, #paste { font: .81rem/1.55 var(--mono); overflow-wrap: anywhere; }
+  #generated-url { background: #f6fff3; }
+  .error { color: #8b2723; font-size: .84rem; }
+  .warning { color: var(--warn-text); background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 6px; padding: 2px 7px; font-size: .78rem; display: inline-block; }
+  #verdict.warning { padding: 3px 9px; font-weight: 600; }
+  [aria-invalid=true] { border-color: #a74338 !important; }
+  .checks, .history { list-style: none; padding: 0; margin: 10px 0 0; }
+  .checks li { display: grid; grid-template-columns: minmax(95px, auto) minmax(0, 1fr); gap: 8px; align-items: start; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: .78rem; overflow-wrap: anywhere; }
+  .checks li:last-child { border-bottom: 0; }
+  .passed { color: #28543b; }
+  #history-card { margin: 16px 0 32px; }
+  .history { max-height: 320px; overflow: auto; }
+  .history li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+  .history small { color: var(--muted); }
+  .history a { color: var(--green); font: .78rem var(--mono); grid-column: 1 / -1; }
+  @media (max-width: 880px) {
+    .wrap { width: min(690px, calc(100% - 32px)); }
+    .columns { grid-template-columns: minmax(0, 1fr); }
+    .guide-steps { grid-template-columns: minmax(0, 1fr); }
+    .intro { align-items: start; flex-direction: column; gap: 12px; }
+    .config { justify-content: flex-start; text-align: left; }
+  }
+  @media (max-width: 560px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .span-2 { grid-column: auto; }
+  }
+  @media (max-width: 460px) {
+    .card { padding: 14px; }
+    input:not([type=file]), select, #paste, #generated-url { font-size: 16px; }
+    .button { min-height: 44px; }
+    .history li { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NPWF7NVP" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<main class="wrap">
+  <div class="intro">
+    <div>
+      <h1>UTM 链接工具</h1>
+      <p>手填为主、候选为辅，用过就记住，自动规范格式。</p>
+    </div>
+    <div class="config">
+      <p id="config-status" role="status">正在读取枚举配置…</p>
+      <label class="button file-control">选择 enums.json<input id="config-file" type="file" accept=".json,application/json" aria-label="选择 enums.json"></label>
+    </div>
+  </div>
+
+  <details class="guide" open>
+    <summary>怎么用 <span class="guide-brief">贴落地链接（只填域名也行）→ 选流量类别 → 其他字段直接打字或从候选里点</span></summary>
+    <ol class="guide-steps">
+      <li><strong>1. 填落地链接与参数</strong><span>贴落地链接（只填域名也行）→ 选流量类别 → 其他字段直接打字或从候选里点。</span></li>
+      <li><strong>2. 自动规范并记住习惯</strong><span>失焦或生成时自动转小写、空格和 - 转成 _；生成后自动记住每个字段用过的值，下次聚焦排最前面。</span></li>
+      <li><strong>3. 生成后复制</strong><span>点击「生成链接」后点「复制链接」，直接贴到广告后台或帖子里；也可一键校验格式。</span></li>
+    </ol>
+  </details>
+
+  <div class="columns">
+    <section class="card" aria-labelledby="generator-title">
+      <div class="heading"><h2 id="generator-title">生成链接</h2><small>* 为必填 · 点输入框看候选 · 点 ⓘ 看示例</small></div>
+      <form id="generator" novalidate>
+        <fieldset id="generator-fields" disabled>
+          <!-- 1. 落地链接 -->
+          <div class="field">
+            <div class="field-head">
+              <label for="landing-url">落地链接 *</label>
+              <span class="info-wrap align-left">
+                <button type="button" class="info-btn" aria-label="查看落地链接示例" aria-expanded="false" aria-describedby="tip-landing">ⓘ</button>
+                <span class="tooltip" id="tip-landing" role="tooltip">示例：xxx.com 或 https://xxx.com/lp/a?ref=1#/home（无协议自动补 https://，原有非 UTM 参数保留，UTM 自动插在 # 前面）</span>
+              </span>
+            </div>
+            <p class="field-desc">用户点链接后打开的页面。只填主域名（xxx.com）或贴完整网址都行；已有 UTM 会自动替换，非 UTM 参数保留。</p>
+            <div class="field-control">
+              <div class="combobox" data-combo="landing-url">
+                <div class="combo-input-wrap">
+                  <input id="landing-url" class="mono combo-input" type="text" inputmode="url"
+                    role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="combo-list-landing-url"
+                    placeholder="如 xxx.com 或 https://xxx.com/lp/a?ref=1#/home" required
+                    spellcheck="false" autocapitalize="none" autocomplete="off">
+                  <button type="button" class="combo-toggle" tabindex="-1" aria-label="展开落地链接候选">▾</button>
+                </div>
+                <div id="combo-list-landing-url" class="combo-menu" role="listbox" hidden></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2 & 3. Medium + Source -->
+          <div class="grid section">
+            <div class="field">
+              <div class="field-head">
+                <label for="medium">Medium（流量类别）*</label>
+                <span class="info-wrap align-left">
+                  <button type="button" class="info-btn" aria-label="查看 Medium 示例" aria-expanded="false" aria-describedby="tip-medium">ⓘ</button>
+                  <span class="tooltip" id="tip-medium" role="tooltip">示例：ad_network（广告网络）、paid_search（Google 搜索广告）、kol（付费达人）</span>
+                </span>
+              </div>
+              <p class="field-desc">报表靠它分组，固定下拉选择。选好后，Source 候选显示该类别的常用平台。</p>
+              <div class="field-control"><select id="medium" required></select></div>
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label for="source">Source（平台/合作方）*</label>
+                <span class="info-wrap align-right">
+                  <button type="button" class="info-btn" aria-label="查看 Source 示例" aria-expanded="false" aria-describedby="tip-source">ⓘ</button>
+                  <span class="tooltip" id="tip-source" role="tooltip">示例：meta、tiktok、google、telegram，或直接输入合作方名（失焦自动规范格式）</span>
+                </span>
+              </div>
+              <p class="field-desc">填具体是哪一家平台/合作方，大类看 Medium。常用的直接点，没有就直接打字自定义，用过会记住。</p>
+              <div class="field-control">
+                <div class="combobox" data-combo="source">
+                  <div class="combo-input-wrap">
+                    <input id="source" class="mono combo-input" type="text"
+                      role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="combo-list-source"
+                      placeholder="如 meta、google，或直接输入" required
+                      spellcheck="false" autocapitalize="none" autocomplete="off">
+                    <button type="button" class="combo-toggle" tabindex="-1" aria-label="展开 Source 候选">▾</button>
+                  </div>
+                  <div id="combo-list-source" class="combo-menu" role="listbox" hidden></div>
+                </div>
+                <p id="norm-source" class="norm-hint" hidden></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4-8. Campaign：产品 + 地区 + 目标 + 月份 + 活动名 -->
+          <div class="section">
+            <div class="grid">
+              <div class="field">
+                <div class="field-head">
+                  <label for="product">产品 <small>与活动名至少填一项 *</small></label>
+                  <span class="info-wrap align-left">
+                    <button type="button" class="info-btn" aria-label="查看产品示例" aria-expanded="false" aria-describedby="tip-product">ⓘ</button>
+                    <span class="tooltip" id="tip-product" role="tooltip">示例：app01，会拼在 utm_campaign 开头；可留空（需填写活动名）</span>
+                  </span>
+                </div>
+                <p class="field-desc">推广的是哪个产品，自动拼进 campaign 开头。</p>
+                <div class="field-control">
+                  <div class="combobox" data-combo="product">
+                    <div class="combo-input-wrap">
+                      <input id="product" class="mono combo-input" type="text"
+                        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="combo-list-product"
+                        placeholder="如 app01（可留空）"
+                        spellcheck="false" autocapitalize="none" autocomplete="off">
+                      <button type="button" class="combo-toggle" tabindex="-1" aria-label="展开产品候选">▾</button>
+                    </div>
+                    <div id="combo-list-product" class="combo-menu" role="listbox" hidden></div>
+                  </div>
+                  <p id="norm-product" class="norm-hint" hidden></p>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="geo">地区（Geo）<small>选填</small></label>
+                  <span class="info-wrap align-right">
+                    <button type="button" class="info-btn" aria-label="查看地区示例" aria-expanded="false" aria-describedby="tip-geo">ⓘ</button>
+                    <span class="tooltip" id="tip-geo" role="tooltip">示例：us（美国）、global（不限），也可直接输入其他国家/地区代码</span>
+                  </span>
+                </div>
+                <p class="field-desc">投放的目标国家或地区；不填则跳过这一段。</p>
+                <div class="field-control">
+                  <div class="combobox" data-combo="geo">
+                    <div class="combo-input-wrap">
+                      <input id="geo" class="mono combo-input" type="text"
+                        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="combo-list-geo"
+                        placeholder="如 us、global（可留空）"
+                        spellcheck="false" autocapitalize="none" autocomplete="off">
+                      <button type="button" class="combo-toggle" tabindex="-1" aria-label="展开地区候选">▾</button>
+                    </div>
+                    <div id="combo-list-geo" class="combo-menu" role="listbox" hidden></div>
+                  </div>
+                  <p id="norm-geo" class="norm-hint" hidden></p>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="goal">目标（Goal）<small>选填</small></label>
+                  <span class="info-wrap align-left">
+                    <button type="button" class="info-btn" aria-label="查看目标示例" aria-expanded="false" aria-describedby="tip-goal">ⓘ</button>
+                    <span class="tooltip" id="tip-goal" role="tooltip">示例：traffic 引流访问（page_view）、view 看剧/看内容（view_content）、reg 注册（sign_up）、trial 开始试用（start_trial）、purchase 付费（purchase）、install 添加到主屏（仅 PWA）、retarget 召回老用户</span>
+                  </span>
+                </div>
+                <p class="field-desc">这次推广想让用户做到哪一步，H5 和 PWA 通用；对应追踪里的事件，复盘按这个事件算转化。可留空。</p>
+                <div class="field-control">
+                  <div class="combobox" data-combo="goal">
+                    <div class="combo-input-wrap">
+                      <input id="goal" class="mono combo-input" type="text"
+                        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="combo-list-goal"
+                        placeholder="如 traffic、reg、purchase（可留空）"
+                        spellcheck="false" autocapitalize="none" autocomplete="off">
+                      <button type="button" class="combo-toggle" tabindex="-1" aria-label="展开目标候选">▾</button>
+                    </div>
+                    <div id="combo-list-goal" class="combo-menu" role="listbox" hidden></div>
+                  </div>
+                  <p id="norm-goal" class="norm-hint" hidden></p>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="month">月份 <small>选填</small></label>
+                  <span class="info-wrap align-right">
+                    <button type="button" class="info-btn" aria-label="查看月份示例" aria-expanded="false" aria-describedby="tip-month">ⓘ</button>
+                    <span class="tooltip" id="tip-month" role="tooltip">示例：6 位数字 YYYYMM，如 202612；可修改或留空</span>
+                  </span>
+                </div>
+                <p class="field-desc">活动开始的月份，默认当月，填写时须为 6 位数字。</p>
+                <div class="field-control">
+                  <div class="combobox" data-combo="month">
+                    <div class="combo-input-wrap">
+                      <input id="month" class="mono combo-input" type="text" inputmode="numeric" maxlength="6"
+                        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="combo-list-month"
+                        placeholder="6 位数字，如 202612"
+                        spellcheck="false" autocapitalize="none" autocomplete="off">
+                      <button type="button" class="combo-toggle" tabindex="-1" aria-label="展开月份候选">▾</button>
+                    </div>
+                    <div id="combo-list-month" class="combo-menu" role="listbox" hidden></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field span-2">
+                <div class="field-head">
+                  <label for="campaign-part">活动名 <small>与产品至少填一项 *</small></label>
+                  <span class="info-wrap align-left">
+                    <button type="button" class="info-btn" aria-label="查看活动名示例" aria-expanded="false" aria-describedby="tip-campaign">ⓘ</button>
+                    <span class="tooltip" id="tip-campaign" role="tooltip">示例：xmas_sale、drama01、winter_launch（空格和 - 会自动转为 _）</span>
+                  </span>
+                </div>
+                <p class="field-desc">区分同一个月、同一个渠道的不同活动，写活动主题，比如 xmas_sale、drama01。</p>
+                <div class="field-control">
+                  <div class="combobox" data-combo="campaign-part">
+                    <div class="combo-input-wrap">
+                      <input id="campaign-part" class="mono combo-input" type="text"
+                        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="combo-list-campaign-part"
+                        placeholder="如 xmas_sale、drama01"
+                        spellcheck="false" autocapitalize="none" autocomplete="off">
+                      <button type="button" class="combo-toggle" tabindex="-1" aria-label="展开活动名候选">▾</button>
+                    </div>
+                    <div id="combo-list-campaign-part" class="combo-menu" role="listbox" hidden></div>
+                  </div>
+                  <p id="norm-campaign-part" class="norm-hint" hidden></p>
+                </div>
+              </div>
+            </div>
+            <p class="hint">活动名会拼成 产品_地区_目标_年月_活动名，空的自动跳过。</p>
+          </div>
+
+          <!-- 更多选项（默认折叠）：素材名 / 关键词 / 平台系列 ID -->
+          <details class="more-options" id="more-options">
+            <summary>更多选项（选填，不清楚就不填）</summary>
+            <div class="more-options-body">
+              <div class="grid">
+                <div class="field span-2">
+                  <div class="field-head">
+                    <label for="content-part">素材名（utm_content）<small>选填</small></label>
+                    <span class="info-wrap align-left">
+                      <button type="button" class="info-btn" aria-label="查看素材名示例" aria-expanded="false" aria-describedby="tip-content">ⓘ</button>
+                      <span class="tooltip" id="tip-content" role="tooltip">示例：video_hook01、banner_red（空格和 - 会自动转为 _；不填则不带 utm_content）</span>
+                    </span>
+                  </div>
+                  <p class="field-desc">区分同一活动里的不同素材，比如 video_hook01、banner_red。不填也能生成。</p>
+                  <div class="field-control">
+                    <div class="combobox" data-combo="content-part">
+                      <div class="combo-input-wrap">
+                        <input id="content-part" class="mono combo-input" type="text"
+                          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="combo-list-content-part"
+                          placeholder="如 video_hook01、banner_red（可留空）"
+                          spellcheck="false" autocapitalize="none" autocomplete="off">
+                        <button type="button" class="combo-toggle" tabindex="-1" aria-label="展开素材名候选">▾</button>
+                      </div>
+                      <div id="combo-list-content-part" class="combo-menu" role="listbox" hidden></div>
+                    </div>
+                    <p id="norm-content-part" class="norm-hint" hidden></p>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <div class="field-head">
+                    <label for="term">关键词 / 版位（utm_term）<small>选填</small></label>
+                    <span class="info-wrap align-left">
+                      <button type="button" class="info-btn" aria-label="查看关键词 / 版位示例" aria-expanded="false" aria-describedby="tip-term">ⓘ</button>
+                      <span class="tooltip" id="tip-term" role="tooltip">示例：kw_shortdrama、ch_dramahub、header_banner</span>
+                    </span>
+                  </div>
+                  <p class="field-desc">投放的关键词、频道或版位，比如 kw_shortdrama。不填也能生成。</p>
+                  <div class="field-control">
+                    <div class="combobox" data-combo="term">
+                      <div class="combo-input-wrap">
+                        <input id="term" class="mono combo-input" type="text"
+                          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="combo-list-term"
+                          placeholder="如 kw_shortdrama（可留空）"
+                          spellcheck="false" autocapitalize="none" autocomplete="off">
+                        <button type="button" class="combo-toggle" tabindex="-1" aria-label="展开关键词 / 版位候选">▾</button>
+                      </div>
+                      <div id="combo-list-term" class="combo-menu" role="listbox" hidden></div>
+                    </div>
+                    <p id="norm-term" class="norm-hint" hidden></p>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <div class="field-head">
+                    <label for="utm-id">平台系列 ID（utm_id）<small>选填</small></label>
+                    <span class="info-wrap align-right">
+                      <button type="button" class="info-btn" aria-label="查看平台系列 ID 示例" aria-expanded="false" aria-describedby="tip-utm-id">ⓘ</button>
+                      <span class="tooltip" id="tip-utm-id" role="tooltip">示例：camp_1024；广告网络类若在 enums.json 配置了宏会自动填入</span>
+                    </span>
+                  </div>
+                  <p class="field-desc">平台后台的广告系列 ID，用来对账。广告网络类会自动填宏，其他情况留空。</p>
+                  <div class="field-control">
+                    <div class="combobox" data-combo="utm-id">
+                      <div class="combo-input-wrap">
+                        <input id="utm-id" class="mono combo-input" type="text"
+                          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="combo-list-utm-id"
+                          placeholder="留空或填平台系列 ID"
+                          spellcheck="false" autocapitalize="none" autocomplete="off">
+                        <button type="button" class="combo-toggle" tabindex="-1" aria-label="展开平台系列 ID 候选">▾</button>
+                      </div>
+                      <div id="combo-list-utm-id" class="combo-menu" role="listbox" hidden></div>
+                    </div>
+                    <p id="norm-utm-id" class="norm-hint" hidden></p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </details>
+          <p id="macro-note" class="hint" style="margin-top: 10px;" hidden></p>
+
+          <div class="actions"><button class="button primary" type="submit">生成链接</button></div>
+          <p id="generator-error" class="error" role="alert" hidden></p>
+        </fieldset>
+      </form>
+    </section>
+
+    <div class="side">
+      <section class="card result" aria-labelledby="result-title">
+        <div class="heading"><h2 id="result-title">生成结果</h2><button class="button" id="copy" type="button" disabled>复制链接</button></div>
+        <textarea id="generated-url" readonly rows="4" aria-label="最近生成的链接" placeholder="生成的链接会显示在这里"></textarea>
+        <div class="actions">
+          <button class="button" type="button" id="inspect" disabled>校验此链接</button>
+          <p id="copy-status" class="hint" role="status"></p>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="validator-title">
+        <div class="heading"><h2 id="validator-title">校验链接</h2><small>仅查格式与必填</small></div>
+        <form id="validator" novalidate>
+          <fieldset id="validator-fields" disabled>
+            <div class="field">
+              <label class="sub-label" for="paste">推广链接</label>
+              <textarea id="paste" rows="3" spellcheck="false" autocapitalize="none" placeholder="粘贴完整推广链接（支持带原参数和 # 路由）"></textarea>
+            </div>
+            <div class="actions"><button class="button primary" id="validate" type="submit">检查参数</button><p id="verdict" class="hint" role="status"></p></div>
+            <ul id="checks" class="checks" hidden></ul>
+          </fieldset>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <section class="card" id="history-card" aria-labelledby="history-title">
+    <div class="heading"><h2 id="history-title">生成历史 <small id="history-count"></small></h2><button id="export" class="button" type="button" disabled>导出 CSV</button></div>
+    <p id="history-note" class="empty">本浏览器最多保存最近 50 条。</p>
+    <ul id="history" class="history"></ul>
+  </section>
+</main>
+<script>
+'use strict';
+
+const STORAGE_KEY = 'utm-tool-history-v2';
+const CACHE_PREFIX = 'utm-tool-cache-v3:';
+const CACHE_LIMIT = 30;
+const SLUG = /^[a-z0-9_]+$/;
+const MONTH = /^(?!0000)[0-9]{4}(0[1-9]|1[0-2])$/;
+const MACRO = /^[^\s&#]*$/;
+const HOST_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const TLD_LABEL = /^(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/;
+const IPV4 = /^(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+const $ = id => document.getElementById(id);
+const value = id => $(id).value;
+const networkMedium = medium => medium === 'ad_network' || medium === 'cpa';
+const tracked = ['utm_medium', 'utm_source', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id', 'click_id'];
+const fields = ['landing-url', 'medium', 'source', 'product', 'geo', 'goal', 'month', 'campaign-part', 'content-part', 'term', 'utm-id'];
+const slugFields = ['source', 'product', 'geo', 'goal', 'campaign-part', 'content-part', 'term', 'utm-id'];
+const comboFields = [
+  { id: 'landing-url', cacheKey: 'landing_url', normalize: false },
+  { id: 'source', cacheKey: 'source', normalize: true },
+  { id: 'product', cacheKey: 'product', normalize: true },
+  { id: 'geo', cacheKey: 'geo', normalize: true },
+  { id: 'goal', cacheKey: 'goal', normalize: true },
+  { id: 'month', cacheKey: 'month', normalize: false },
+  { id: 'campaign-part', cacheKey: 'campaign_part', normalize: true },
+  { id: 'content-part', cacheKey: 'content_part', normalize: true },
+  { id: 'term', cacheKey: 'term', normalize: true },
+  { id: 'utm-id', cacheKey: 'utm_id', normalize: true }
+];
+const comboMap = new Map(comboFields.map(item => [item.id, item]));
+
+let config;
+let manualId = '';
+let historyRows = [];
+let lastGenerated = null;
+let openComboId = null;
+
+function normalizeSlug(raw) {
+  return String(raw || '')
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_')
+    .replace(/[^a-z0-9_]/g, '')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+function isValidHost(host) {
+  if (typeof host !== 'string' || !host || host.length > 253) return false;
+  const lower = host.toLowerCase();
+  if (IPV4.test(lower)) return true;
+  if (!lower.includes('.')) return false;
+  const labels = lower.split('.');
+  if (!labels.every(label => HOST_LABEL.test(label))) return false;
+  return TLD_LABEL.test(labels[labels.length - 1]);
+}
+
+function isValidHttpsDomain(str) {
+  if (typeof str !== 'string') return false;
+  if (!/^https:\/\/[^\s/?#@:]+$/.test(str)) return false;
+  return isValidHost(str.slice('https://'.length));
+}
+
+function parseLandingUrl(rawInput) {
+  const raw = String(rawInput || '').trim();
+  if (!raw) return { ok: false, error: '请填写落地链接。' };
+  if (/\s/.test(raw)) return { ok: false, error: '落地链接不能包含空格。' };
+  let candidate = raw;
+  if (candidate.startsWith('//')) {
+    candidate = 'https:' + candidate;
+  } else if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(candidate)) {
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(candidate)) {
+      return { ok: false, error: '落地链接仅支持 http:// 或 https:// 协议。' };
+    }
+    candidate = 'https://' + candidate;
+  }
+  let parsed;
+  try {
+    parsed = new URL(candidate);
+  } catch {
+    return { ok: false, error: '落地链接格式不正确，请输入域名（如 xxx.com）或完整网址。' };
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return { ok: false, error: '落地链接仅支持 http:// 或 https:// 协议。' };
+  }
+  if (!isValidHost(parsed.hostname)) {
+    return { ok: false, error: '落地链接域名不合法，请输入有效域名（如 xxx.com）。' };
+  }
+  return { ok: true, raw, parsed };
+}
+
+function isValidStoredUrl(url) {
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return false;
+  try {
+    const parsed = new URL(url);
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && isValidHost(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function createEventId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  const bytes = new Uint8Array(16);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0'));
+  return [
+    hex.slice(0, 4).join(''),
+    hex.slice(4, 6).join(''),
+    hex.slice(6, 8).join(''),
+    hex.slice(8, 10).join(''),
+    hex.slice(10, 16).join('')
+  ].join('-');
+}
+
+function pushDataLayerEvent(event, params) {
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({ event, event_id: createEventId(), ...params });
+}
+
+/* Field localStorage cache */
+function readFieldCache(cacheKey) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CACHE_PREFIX + cacheKey) || '[]');
+    if (!Array.isArray(raw)) return [];
+    const seen = new Set();
+    const result = [];
+    for (const item of raw) {
+      if (typeof item !== 'string') continue;
+      const clean = item.trim();
+      if (!clean || seen.has(clean)) continue;
+      seen.add(clean);
+      result.push(clean);
+      if (result.length >= CACHE_LIMIT) break;
+    }
+    return result;
+  } catch {
+    return [];
+  }
+}
+
+function writeFieldCache(cacheKey, list) {
+  try {
+    localStorage.setItem(CACHE_PREFIX + cacheKey, JSON.stringify(list.slice(0, CACHE_LIMIT)));
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
+function recordFieldCache(id, rawVal) {
+  const meta = comboMap.get(id);
+  if (!meta) return;
+  const val = String(rawVal || '').trim();
+  if (!val) return;
+  const current = readFieldCache(meta.cacheKey);
+  const next = [val, ...current.filter(item => item !== val)].slice(0, CACHE_LIMIT);
+  writeFieldCache(meta.cacheKey, next);
+}
+
+function deleteFieldCache(id, val) {
+  const meta = comboMap.get(id);
+  if (!meta) return;
+  const current = readFieldCache(meta.cacheKey);
+  const next = current.filter(item => item !== val);
+  writeFieldCache(meta.cacheKey, next);
+}
+
+function isObject(item) {
+  return item !== null && typeof item === 'object' && !Array.isArray(item);
+}
+
+function readEnumList(list, fieldName, validator, ruleHint, allowEmpty = false) {
+  if (!Array.isArray(list) || (!allowEmpty && !list.length)) {
+    throw new Error(fieldName + ' 须为' + (allowEmpty ? '数组。' : '非空数组。'));
+  }
+  const seen = new Set();
+  return list.map(item => {
+    if (!isObject(item) || typeof item.value !== 'string' || typeof item.label !== 'string' || !item.label.trim()) {
+      throw new Error(fieldName + ' 的每项须包含非空字符串 value 和 label。');
+    }
+    if (!validator(item.value)) {
+      throw new Error(fieldName + ' 包含无效值「' + item.value + '」：' + ruleHint);
+    }
+    if (seen.has(item.value)) {
+      throw new Error(fieldName + ' 包含重复值：' + item.value);
+    }
+    seen.add(item.value);
+    return { value: item.value, label: item.label.trim() };
+  });
+}
+
+function readConfig(json) {
+  if (!isObject(json)) throw new Error('配置文件根节点须为 JSON 对象。');
+  const domains = readEnumList(json.domains, 'domains', isValidHttpsDomain, '须为 https:// 开头的合法域名且不带路径。', true);
+  const products = readEnumList(json.products, 'products', v => SLUG.test(v), '须为小写字母、数字或下划线。', true);
+  const geo = readEnumList(json.geo, 'geo', v => SLUG.test(v), '须为小写字母、数字或下划线。');
+  const goal = readEnumList(json.goal, 'goal', v => SLUG.test(v), '须为小写字母、数字或下划线。');
+
+  if (!Array.isArray(json.medium) || !json.medium.length) {
+    throw new Error('缺少有效的 medium 配置列表。');
+  }
+  const mediumList = [];
+  const mediumMap = new Map();
+  for (const entry of json.medium) {
+    if (!isObject(entry) || typeof entry.value !== 'string' || typeof entry.label !== 'string' || !entry.label.trim()) {
+      throw new Error('medium 的每项须包含 value、label 和 sources。');
+    }
+    if (!SLUG.test(entry.value)) throw new Error('Medium 名称无效：' + entry.value);
+    if (mediumMap.has(entry.value)) throw new Error('Medium 重复：' + entry.value);
+    if (!Array.isArray(entry.sources)) {
+      throw new Error(entry.value + ' 缺少有效的 sources 列表。');
+    }
+    const sourceList = [];
+    const sourceMap = new Map();
+    for (const src of entry.sources) {
+      if (!isObject(src) || typeof src.value !== 'string' || typeof src.label !== 'string' || !src.label.trim()) {
+        throw new Error(entry.value + ' 的 Source 每项须包含非空字符串 value 和 label。');
+      }
+      if (!SLUG.test(src.value)) throw new Error(entry.value + ' 的 Source 名称无效：' + src.value);
+      if (sourceMap.has(src.value)) throw new Error(entry.value + ' 的 Source 重复：' + src.value);
+      let clickIdMacro = '';
+      let campaignIdMacro = '';
+      if (src.click_id_macro !== undefined) {
+        if (typeof src.click_id_macro !== 'string' || !MACRO.test(src.click_id_macro)) {
+          throw new Error(entry.value + '/' + src.value + ' 的 click_id_macro 须为字符串，且不能含空白、& 或 #。');
+        }
+        clickIdMacro = src.click_id_macro;
+      }
+      if (src.campaign_id_macro !== undefined) {
+        if (typeof src.campaign_id_macro !== 'string' || !MACRO.test(src.campaign_id_macro)) {
+          throw new Error(entry.value + '/' + src.value + ' 的 campaign_id_macro 须为字符串，且不能含空白、& 或 #。');
+        }
+        campaignIdMacro = src.campaign_id_macro;
+      }
+      const normalized = {
+        value: src.value,
+        label: src.label.trim(),
+        click_id_macro: clickIdMacro,
+        campaign_id_macro: campaignIdMacro
+      };
+      sourceList.push(normalized);
+      sourceMap.set(src.value, normalized);
+    }
+    const normalizedMedium = {
+      value: entry.value,
+      label: entry.label.trim(),
+      sources: sourceList,
+      sourceMap
+    };
+    mediumList.push(normalizedMedium);
+    mediumMap.set(entry.value, normalizedMedium);
+  }
+
+  return {
+    domains,
+    products,
+    geo,
+    goal,
+    mediumList,
+    mediumMap
+  };
+}
+
+function optionText(item) {
+  return item.label && item.label !== item.value ? item.value + ' · ' + item.label : item.value;
+}
+
+function setOptions(id, list) {
+  const select = $(id);
+  const previous = select.value;
+  const options = list.map(item => new Option(optionText(item), item.value));
+  select.replaceChildren(...options);
+  const validValues = new Set(list.map(item => item.value));
+  if (validValues.has(previous)) select.value = previous;
+}
+
+function sourceItems(medium) {
+  return config?.mediumMap.get(medium)?.sources || [];
+}
+
+function sourceEntry(medium, source) {
+  return config?.mediumMap.get(medium)?.sourceMap.get(source) || null;
+}
+
+function sourceMacros(medium, source) {
+  if (!networkMedium(medium)) return {};
+  const entry = sourceEntry(medium, source);
+  return entry ? { click_id_macro: entry.click_id_macro, campaign_id_macro: entry.campaign_id_macro } : {};
+}
+
+function updateMacros() {
+  const normalizedSource = normalizeSlug(value('source'));
+  const macros = sourceMacros(value('medium'), normalizedSource);
+  const campaignMacro = value('medium') === 'ad_network' ? macros.campaign_id_macro : '';
+  const idInput = $('utm-id');
+  const comboEl = idInput.closest('.combobox');
+  if (!idInput.readOnly) manualId = idInput.value;
+  idInput.readOnly = Boolean(campaignMacro);
+  comboEl.classList.toggle('is-readonly', Boolean(campaignMacro));
+  idInput.value = campaignMacro || manualId;
+  if (campaignMacro) {
+    clearNormHint('utm-id');
+    if (openComboId === 'utm-id') closeCombo('utm-id');
+  }
+  const notes = [];
+  if (campaignMacro) notes.push('UTM ID 自动使用 ' + campaignMacro);
+  if (macros.click_id_macro) notes.push('自动追加 click_id=' + macros.click_id_macro);
+  $('macro-note').textContent = notes.join(' · ');
+  $('macro-note').hidden = !notes.length;
+}
+
+/* Combobox candidate resolution & rendering */
+function getPresetGroups(id) {
+  if (!config) return [];
+  switch (id) {
+    case 'landing-url':
+      return config.domains.length ? [{ title: '预设', items: config.domains }] : [];
+    case 'source': {
+      const primary = sourceItems(value('medium'));
+      return primary.length ? [{ title: '常用', items: primary }] : [];
+    }
+    case 'product':
+      return config.products.length ? [{ title: '预设', items: config.products }] : [];
+    case 'geo':
+      return config.geo.length ? [{ title: '预设', items: config.geo }] : [];
+    case 'goal':
+      return config.goal.length ? [{ title: '预设', items: config.goal }] : [];
+    default:
+      return [];
+  }
+}
+
+function buildPresetLabelMap(presetGroups) {
+  const map = new Map();
+  for (const group of presetGroups) {
+    for (const item of group.items) {
+      if (!map.has(item.value)) map.set(item.value, item.label);
+    }
+  }
+  return map;
+}
+
+function getCandidateSections(id, queryText) {
+  const meta = comboMap.get(id);
+  if (!meta) return [];
+  const q = String(queryText || '').trim().toLowerCase();
+  const presetGroups = getPresetGroups(id);
+  const labelMap = buildPresetLabelMap(presetGroups);
+  const cachedValues = readFieldCache(meta.cacheKey);
+  const cachedSet = new Set(cachedValues);
+
+  const matchesQuery = (val, label) => {
+    if (!q) return true;
+    return val.toLowerCase().includes(q) || (label && label.toLowerCase().includes(q));
+  };
+
+  if (id === 'source') {
+    const sections = [];
+    const primaryPresets = sourceItems(value('medium'));
+
+    const recentItems = cachedValues
+      .map(val => ({ value: val, label: labelMap.get(val) || '', cached: true, custom: false }))
+      .filter(item => matchesQuery(item.value, item.label));
+    if (recentItems.length) {
+      sections.push({ title: '最近使用', items: recentItems });
+    }
+
+    const commonItems = primaryPresets
+      .filter(item => !cachedSet.has(item.value) && matchesQuery(item.value, item.label))
+      .map(item => ({ value: item.value, label: item.label, cached: false, custom: false }));
+    if (commonItems.length) {
+      sections.push({ title: '常用', items: commonItems });
+    }
+
+    const rawInput = $(id) ? $(id).value.trim() : '';
+    const normInput = normalizeSlug(rawInput);
+    const existingValues = new Set([
+      ...cachedValues.map(normalizeSlug),
+      ...primaryPresets.map(item => normalizeSlug(item.value))
+    ]);
+    if (rawInput && !existingValues.has(normInput)) {
+      sections.push({
+        title: '自定义',
+        items: [{ value: rawInput, label: '', cached: false, custom: true }]
+      });
+    }
+    return sections;
+  }
+
+  const sections = [];
+  const cachedItems = cachedValues
+    .map(val => ({ value: val, label: labelMap.get(val) || '', cached: true }))
+    .filter(item => matchesQuery(item.value, item.label));
+  if (cachedItems.length) {
+    sections.push({ title: '最近使用', items: cachedItems });
+  }
+
+  for (const group of presetGroups) {
+    const items = group.items
+      .filter(item => !cachedSet.has(item.value) && matchesQuery(item.value, item.label))
+      .map(item => ({ value: item.value, label: item.label, cached: false }));
+    if (items.length) {
+      sections.push({ title: group.title, items });
+    }
+  }
+  return sections;
+}
+
+const comboState = new Map();
+
+function closeCombo(id) {
+  const targetId = id || openComboId;
+  if (!targetId) return;
+  const input = $(targetId);
+  const menu = $('combo-list-' + targetId);
+  if (menu) menu.hidden = true;
+  if (input) input.setAttribute('aria-expanded', 'false');
+  comboState.set(targetId, { activeIndex: -1, flatItems: [], filterText: '' });
+  if (openComboId === targetId) openComboId = null;
+}
+
+function renderComboMenu(id, filterText) {
+  const input = $(id);
+  const menu = $('combo-list-' + id);
+  if (!input || !menu || input.readOnly || input.disabled) {
+    closeCombo(id);
+    return;
+  }
+  if (openComboId && openComboId !== id) closeCombo(openComboId);
+  closeAllTooltips();
+
+  const sections = getCandidateSections(id, filterText);
+  if (!sections.length) {
+    menu.replaceChildren();
+    menu.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    comboState.set(id, { activeIndex: -1, flatItems: [], filterText });
+    if (openComboId === id) openComboId = null;
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+  const flatItems = [];
+  let itemIndex = 0;
+
+  for (const section of sections) {
+    const header = document.createElement('div');
+    header.className = 'combo-group';
+    header.textContent = section.title;
+    fragment.append(header);
+
+    for (const item of section.items) {
+      const row = document.createElement('div');
+      row.className = 'combo-item';
+      row.setAttribute('role', 'option');
+      row.dataset.index = String(itemIndex);
+      row.dataset.value = item.value;
+      if (item.custom) row.dataset.custom = 'true';
+
+      const main = document.createElement('span');
+      main.className = 'combo-item-main';
+
+      if (item.custom) {
+        const customSpan = document.createElement('span');
+        customSpan.className = 'combo-custom';
+        customSpan.textContent = '+ 用「' + item.value + '」';
+        main.append(customSpan);
+      } else {
+        const valSpan = document.createElement('span');
+        valSpan.className = 'combo-val';
+        valSpan.textContent = item.value;
+        main.append(valSpan);
+
+        if (item.label && item.label !== item.value) {
+          const labelSpan = document.createElement('span');
+          labelSpan.className = 'combo-label';
+          labelSpan.textContent = '· ' + item.label;
+          main.append(labelSpan);
+        }
+      }
+
+      row.append(main);
+
+      if (item.cached) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'combo-del';
+        delBtn.dataset.delValue = item.value;
+        delBtn.textContent = '×';
+        delBtn.title = '从本机缓存删除';
+        delBtn.setAttribute('aria-label', '删除缓存项 ' + item.value);
+        row.append(delBtn);
+      }
+
+      fragment.append(row);
+      flatItems.push(item);
+      itemIndex += 1;
+    }
+  }
+
+  menu.replaceChildren(fragment);
+  menu.hidden = false;
+  input.setAttribute('aria-expanded', 'true');
+  openComboId = id;
+  comboState.set(id, { activeIndex: -1, flatItems, filterText });
+}
+
+function setComboActive(id, nextIndex) {
+  const state = comboState.get(id);
+  const menu = $('combo-list-' + id);
+  if (!state || !menu || !state.flatItems.length) return;
+  const total = state.flatItems.length;
+  const bounded = ((nextIndex % total) + total) % total;
+  state.activeIndex = bounded;
+  const rows = menu.querySelectorAll('.combo-item');
+  rows.forEach((row, idx) => {
+    const active = idx === bounded;
+    row.classList.toggle('is-active', active);
+    row.setAttribute('aria-selected', String(active));
+    if (active) row.scrollIntoView({ block: 'nearest' });
+  });
+}
+
+function selectComboItem(id, val, isCustom = false) {
+  const input = $(id);
+  if (!input) return;
+  input.value = val;
+  input.removeAttribute('aria-invalid');
+  if (isCustom) {
+    normalizeFieldInput(id);
+  } else {
+    clearNormHint(id);
+    if (id === 'source') updateMacros();
+  }
+  closeCombo(id);
+}
+
+/* Format normalization & gray hint */
+function clearNormHint(id) {
+  const hint = $('norm-' + id);
+  if (hint) {
+    hint.textContent = '';
+    hint.hidden = true;
+  }
+}
+
+function normalizeFieldInput(id) {
+  const meta = comboMap.get(id);
+  const input = $(id);
+  if (!meta || !meta.normalize || !input || input.readOnly) return input ? input.value.trim() : '';
+  const raw = input.value;
+  if (!raw) {
+    clearNormHint(id);
+    return '';
+  }
+  const normalized = normalizeSlug(raw);
+  const hint = $('norm-' + id);
+  if (normalized !== raw) {
+    input.value = normalized;
+    if (hint) {
+      hint.textContent = normalized ? '已规范为 ' + normalized : '已清除不支持的字符';
+      hint.hidden = false;
+    }
+  } else {
+    clearNormHint(id);
+  }
+  if (id === 'source') updateMacros();
+  return normalized;
+}
+
+function initComboboxes() {
+  for (const { id } of comboFields) {
+    const input = $(id);
+    const menu = $('combo-list-' + id);
+    const toggle = input.parentElement.querySelector('.combo-toggle');
+
+    input.addEventListener('focus', () => {
+      if (!config || input.readOnly) return;
+      renderComboMenu(id, '');
+    });
+
+    input.addEventListener('click', () => {
+      if (!config || input.readOnly) return;
+      if (openComboId !== id) renderComboMenu(id, '');
+    });
+
+    input.addEventListener('input', () => {
+      input.removeAttribute('aria-invalid');
+      clearNormHint(id);
+      if (id === 'source') updateMacros();
+      if (!config || input.readOnly) return;
+      renderComboMenu(id, input.value);
+    });
+
+    input.addEventListener('keydown', event => {
+      if (!config || input.readOnly) return;
+      const state = comboState.get(id) || { activeIndex: -1, flatItems: [], filterText: '' };
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        if (openComboId !== id) {
+          renderComboMenu(id, '');
+        }
+        const cur = comboState.get(id);
+        if (cur && cur.flatItems.length) {
+          setComboActive(id, cur.activeIndex < 0 ? 0 : cur.activeIndex + 1);
+        }
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (openComboId !== id) {
+          renderComboMenu(id, '');
+        }
+        const cur = comboState.get(id);
+        if (cur && cur.flatItems.length) {
+          setComboActive(id, cur.activeIndex < 0 ? cur.flatItems.length - 1 : cur.activeIndex - 1);
+        }
+      } else if (event.key === 'Enter') {
+        if (openComboId === id && state.activeIndex >= 0 && state.flatItems[state.activeIndex]) {
+          event.preventDefault();
+          const chosen = state.flatItems[state.activeIndex];
+          selectComboItem(id, chosen.value, Boolean(chosen.custom));
+        }
+      } else if (event.key === 'Escape') {
+        if (openComboId === id) {
+          event.preventDefault();
+          closeCombo(id);
+        }
+      }
+    });
+
+    input.addEventListener('blur', () => {
+      if (openComboId === id) closeCombo(id);
+      if (id === 'landing-url' || id === 'month') {
+        input.value = input.value.trim();
+      } else {
+        normalizeFieldInput(id);
+      }
+    });
+
+    if (toggle) {
+      toggle.addEventListener('mousedown', event => {
+        event.preventDefault();
+      });
+      toggle.addEventListener('click', () => {
+        if (!config || input.readOnly || input.disabled) return;
+        if (openComboId === id) {
+          closeCombo(id);
+        } else {
+          input.focus();
+          renderComboMenu(id, '');
+        }
+      });
+    }
+
+    menu.addEventListener('mousedown', event => {
+      event.preventDefault();
+    });
+
+    menu.addEventListener('click', event => {
+      const delBtn = event.target.closest('.combo-del');
+      if (delBtn) {
+        event.stopPropagation();
+        const delVal = delBtn.dataset.delValue;
+        deleteFieldCache(id, delVal);
+        const curState = comboState.get(id);
+        renderComboMenu(id, curState ? curState.filterText : '');
+        return;
+      }
+      const row = event.target.closest('.combo-item');
+      if (row) {
+        selectComboItem(id, row.dataset.value, row.dataset.custom === 'true');
+      }
+    });
+  }
+}
+
+function applyConfig(json) {
+  config = readConfig(json);
+  setOptions('medium', config.mediumList);
+  updateMacros();
+  $('generator-fields').disabled = false;
+  $('validator-fields').disabled = false;
+  $('config-status').textContent = '已加载 enums.json';
+  if (!$('checks').hidden) renderValidation(false);
+}
+
+let manualLoad = 0;
+async function loadAdjacent() {
+  try {
+    const response = await fetch('./enums.json', { cache: 'no-store' });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const json = await response.json();
+    if (!manualLoad) applyConfig(json);
+  } catch {
+    if (!manualLoad) {
+      $('config-status').textContent = '请选择与本页同目录的 enums.json。';
+    }
+  }
+}
+
+$('config-file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  event.target.value = '';
+  const request = ++manualLoad;
+  try {
+    if (file.name !== 'enums.json') throw new Error('请选择名为 enums.json 的文件。');
+    const json = JSON.parse(await file.text());
+    if (request === manualLoad) applyConfig(json);
+  } catch (error) {
+    if (request === manualLoad) {
+      $('config-status').textContent = '配置加载失败。' + (config ? '仍使用上次加载的配置。' : '') + error.message;
+    }
+  }
+});
+
+function currentMonth() {
+  const now = new Date();
+  return String(now.getFullYear()) + String(now.getMonth() + 1).padStart(2, '0');
+}
+
+$('medium').addEventListener('change', () => {
+  updateMacros();
+  if (openComboId === 'source') {
+    const state = comboState.get('source');
+    renderComboMenu('source', state ? state.filterText : '');
+  }
+});
+
+// Info tooltip click toggle & outside click / Escape close
+function closeAllTooltips(except = null) {
+  for (const wrap of document.querySelectorAll('.info-wrap.is-open')) {
+    if (wrap === except) continue;
+    wrap.classList.remove('is-open');
+    const btn = wrap.querySelector('.info-btn');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+}
+
+for (const btn of document.querySelectorAll('.info-btn')) {
+  btn.addEventListener('click', event => {
+    event.preventDefault();
+    event.stopPropagation();
+    const wrap = btn.closest('.info-wrap');
+    const willOpen = !wrap.classList.contains('is-open');
+    closeAllTooltips(willOpen ? wrap : null);
+    if (willOpen) closeCombo();
+    wrap.classList.toggle('is-open', willOpen);
+    btn.setAttribute('aria-expanded', String(willOpen));
+  });
+}
+document.addEventListener('click', event => {
+  if (!event.target.closest('.info-wrap')) closeAllTooltips();
+  if (openComboId && !event.target.closest('.combobox')) closeCombo();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    closeAllTooltips();
+    closeCombo();
+  }
+});
+
+function decodeQuery(text) {
+  try {
+    return decodeURIComponent(text.replaceAll('+', ' '));
+  } catch {
+    return text;
+  }
+}
+
+function buildFinalUrl(parsedUrl, paramsObj) {
+  const kept = [];
+  const rawSearch = parsedUrl.search ? parsedUrl.search.slice(1) : '';
+  if (rawSearch) {
+    for (const pair of rawSearch.split('&')) {
+      if (!pair) continue;
+      const sep = pair.indexOf('=');
+      const rawKey = sep < 0 ? pair : pair.slice(0, sep);
+      const lowerKey = decodeQuery(rawKey).toLowerCase();
+      if (lowerKey.startsWith('utm_') || lowerKey === 'click_id') continue;
+      kept.push(pair);
+    }
+  }
+  const appended = Object.entries(paramsObj)
+    .filter(([, val]) => Boolean(val))
+    .map(([key, val]) => key + '=' + val);
+  const allPairs = [...kept, ...appended];
+  const path = parsedUrl.pathname || '/';
+  const queryPart = allPairs.length ? '?' + allPairs.join('&') : '';
+  return parsedUrl.origin + path + queryPart + (parsedUrl.hash || '');
+}
+
+function generatorData() {
+  // Normalize all slug fields first (handles submit without prior blur)
+  for (const id of slugFields) normalizeFieldInput(id);
+  $('landing-url').value = value('landing-url').trim();
+  $('month').value = value('month').trim();
+
+  const landingResult = parseLandingUrl(value('landing-url'));
+  const medium = value('medium');
+  const source = value('source');
+  const product = value('product');
+  const geo = value('geo');
+  const goal = value('goal');
+  const month = value('month');
+  const campaignPart = value('campaign-part');
+  const contentPart = value('content-part');
+  const term = value('term');
+  const macros = sourceMacros(medium, source);
+  const campaignMacro = medium === 'ad_network' ? macros.campaign_id_macro : '';
+  const utmId = campaignMacro || value('utm-id');
+
+  const hasCampaignCore = Boolean(product || campaignPart);
+
+  const checks = [
+    ['landing-url', landingResult.ok, landingResult.error || '请填写有效的落地链接。'],
+    ['medium', config.mediumMap.has(medium), '请选择 Medium（流量类别）。'],
+    ['source', Boolean(source) && SLUG.test(source), '请填写 Source（平台/合作方）。'],
+    ['month', !month || MONTH.test(month), '月份须为 6 位数字（YYYYMM，如 202612），或留空。'],
+    ['product', hasCampaignCore, '产品和活动名至少填一项。'],
+    ['campaign-part', hasCampaignCore, '产品和活动名至少填一项。']
+  ];
+
+  const failures = checks.filter(([, valid]) => !valid);
+  for (const [id] of failures) $(id).setAttribute('aria-invalid', 'true');
+  if (failures.length) {
+    const [id, , message] = failures[0];
+    $(id).focus();
+    throw new Error(message);
+  }
+
+  const campaign = [product, geo, goal, month, campaignPart].filter(Boolean).join('_');
+  const content = contentPart;
+  const params = {
+    utm_medium: medium,
+    utm_source: source,
+    utm_campaign: campaign,
+    utm_content: content,
+    utm_term: term,
+    utm_id: utmId,
+    click_id: macros.click_id_macro || ''
+  };
+  const url = buildFinalUrl(landingResult.parsed, params);
+
+  return {
+    time: new Date().toISOString(),
+    medium,
+    source,
+    campaign,
+    content,
+    term,
+    url,
+    cacheSnapshot: {
+      'landing-url': landingResult.raw,
+      source,
+      product,
+      geo,
+      goal,
+      month,
+      'campaign-part': campaignPart,
+      'content-part': contentPart,
+      term,
+      'utm-id': campaignMacro ? '' : utmId
+    }
+  };
+}
+
+$('generator').addEventListener('submit', event => {
+  event.preventDefault();
+  if (!config) return;
+  closeCombo();
+  for (const id of fields) $(id).removeAttribute('aria-invalid');
+  const error = $('generator-error');
+  try {
+    const result = generatorData();
+    const { cacheSnapshot, ...row } = result;
+    error.hidden = true;
+    lastGenerated = row;
+    $('generated-url').value = row.url;
+    $('copy-status').textContent = '';
+    $('copy').disabled = false;
+    $('inspect').disabled = false;
+
+    // Persist each used field into localStorage cache
+    for (const [fieldId, fieldVal] of Object.entries(cacheSnapshot)) {
+      if (fieldVal) recordFieldCache(fieldId, fieldVal);
+    }
+
+    pushDataLayerEvent('utm_generate', {
+      utm_medium: row.medium,
+      utm_source: row.source,
+      utm_campaign: row.campaign
+    });
+    historyRows = [row, ...historyRows].slice(0, 50);
+    saveHistory();
+    renderHistory();
+    if (matchMedia('(max-width: 880px)').matches) {
+      $('result-title').scrollIntoView({ block: 'nearest' });
+    }
+  } catch (failure) {
+    error.textContent = failure.message;
+    error.hidden = false;
+  }
+});
+
+$('copy').addEventListener('click', async () => {
+  const output = $('generated-url');
+  if (!output.value) return;
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(output.value);
+    copied = true;
+  } catch {
+    output.focus();
+    output.select();
+    copied = document.execCommand('copy');
+  }
+  $('copy-status').textContent = copied ? '已复制。' : '已选中链接，请手动复制。';
+  pushDataLayerEvent('utm_copy', {
+    utm_medium: lastGenerated ? lastGenerated.medium : value('medium'),
+    utm_source: lastGenerated ? lastGenerated.source : value('source')
+  });
+});
+
+function inspectLink(link) {
+  const urlProblems = [];
+  const urlWarnings = [];
+  let parsed = null;
+  if (!link) {
+    urlProblems.push('请粘贴需要校验的推广链接');
+  } else if (!/^https?:\/\//i.test(link)) {
+    urlProblems.push('须以 https:// 或 http:// 开头');
+  } else {
+    try {
+      parsed = new URL(link);
+      if (!isValidHost(parsed.hostname)) {
+        urlProblems.push('域名格式不合法');
+      }
+    } catch {
+      urlProblems.push('链接格式不合法');
+    }
+  }
+  if (parsed && parsed.hash && /[?&](?:utm_[a-z0-9_]+|click_id)=/i.test(parsed.hash)) {
+    urlProblems.push('检测到 # 后包含 UTM 参数，请将 UTM 放在 # 前面');
+  }
+
+  const rows = [{
+    key: 'URL',
+    problems: urlProblems,
+    warnings: urlWarnings,
+    detail: '符合规则'
+  }];
+
+  const rawSearch = parsed && parsed.search ? parsed.search.slice(1) : '';
+  const parameters = new Map();
+  if (rawSearch) {
+    for (const pair of rawSearch.split('&')) {
+      if (!pair) continue;
+      const separator = pair.indexOf('=');
+      const key = decodeQuery(separator < 0 ? pair : pair.slice(0, separator));
+      const raw = separator < 0 ? '' : pair.slice(separator + 1);
+      const normalized = key.toLowerCase();
+      if (!tracked.includes(normalized)) continue;
+      const entries = parameters.get(normalized) || [];
+      entries.push({ key, raw, decoded: decodeQuery(raw) });
+      parameters.set(normalized, entries);
+    }
+  }
+
+  const get = key => parameters.get(key)?.[0]?.decoded || '';
+  const medium = get('utm_medium');
+  const source = get('utm_source');
+  const mediumKnown = Boolean(config && config.mediumMap.has(medium.toLowerCase()));
+  const macros = sourceMacros(medium.toLowerCase(), source.toLowerCase());
+  const expectedMacro = { utm_id: macros.campaign_id_macro, click_id: macros.click_id_macro };
+  const requiredKeys = new Set(['utm_medium', 'utm_source', 'utm_campaign']);
+
+  for (const key of tracked) {
+    const required = requiredKeys.has(key) || (key === 'click_id' && Boolean(expectedMacro.click_id));
+    const entries = parameters.get(key) || [];
+    const entry = entries[0];
+    const data = get(key);
+    const problems = [];
+    const warnings = [];
+    if (entries.some(item => item.key !== key)) problems.push('参数名含大写');
+    if (entries.length > 1) problems.push('参数重复');
+    if (!data && required) problems.push('缺少必填参数');
+    const isMacro = Boolean(expectedMacro[key]) && entry?.raw === expectedMacro[key];
+    if (data && !isMacro) {
+      if (key === 'click_id') {
+        if (/\s/.test(data)) problems.push('值含空白字符');
+      } else {
+        if (/[A-Z]/.test(data)) problems.push('值含大写');
+        if (/[^a-zA-Z0-9_]/.test(data)) problems.push('值含非法字符（仅允许 a-z、0-9、_）');
+        if (/__/.test(data)) problems.push('含连续下划线');
+        if (/^_|_$/.test(data)) problems.push('首尾不能有下划线');
+        if (key === 'utm_medium' && config && !mediumKnown) {
+          warnings.push('不在预设流量类别中（报表分组可能无法归类）');
+        }
+      }
+    }
+    rows.push({
+      key,
+      problems,
+      warnings,
+      detail: isMacro ? '配置宏' : (data ? '符合规则' : '未填写（选填）')
+    });
+  }
+  return rows;
+}
+
+function renderValidation(focus) {
+  const rows = inspectLink(value('paste').trim());
+  const errors = rows.filter(row => row.problems.length).length;
+  const warnings = rows.filter(row => !row.problems.length && row.warnings.length).length;
+  if (errors) {
+    $('verdict').textContent = errors + ' 项需修正';
+    $('verdict').className = 'error';
+  } else if (warnings) {
+    $('verdict').textContent = '校验通过（' + warnings + ' 项提示）';
+    $('verdict').className = 'warning';
+  } else {
+    $('verdict').textContent = '校验通过';
+    $('verdict').className = 'hint passed';
+  }
+  $('checks').replaceChildren(...rows.map(({ key, problems, warnings: rowWarnings, detail }) => {
+    const li = document.createElement('li');
+    const label = document.createElement('code');
+    label.textContent = key;
+    const status = document.createElement('span');
+    if (problems.length && rowWarnings.length) {
+      const errSpan = document.createElement('span');
+      errSpan.className = 'error';
+      errSpan.textContent = problems.join(' · ');
+      const warnSpan = document.createElement('span');
+      warnSpan.className = 'warning';
+      warnSpan.style.marginLeft = '6px';
+      warnSpan.textContent = rowWarnings.join(' · ');
+      status.append(errSpan, warnSpan);
+    } else if (problems.length) {
+      status.className = 'error';
+      status.textContent = problems.join(' · ');
+    } else if (rowWarnings.length) {
+      status.className = 'warning';
+      status.textContent = rowWarnings.join(' · ');
+    } else {
+      status.className = 'passed';
+      status.textContent = detail || '符合规则';
+    }
+    li.append(label, status);
+    return li;
+  }));
+  $('checks').hidden = false;
+  if (focus) $('paste').focus();
+}
+
+$('validator').addEventListener('submit', event => {
+  event.preventDefault();
+  if (config) renderValidation(false);
+});
+$('inspect').addEventListener('click', () => {
+  $('paste').value = value('generated-url');
+  renderValidation(true);
+});
+
+const csvFields = ['time', 'medium', 'source', 'campaign', 'content', 'term', 'url'];
+
+function loadHistory() {
+  try {
+    const rows = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if (Array.isArray(rows)) {
+      historyRows = rows.filter(row => row && csvFields.every(field => typeof row[field] === 'string') &&
+        isValidStoredUrl(row.url)).slice(0, 50);
+    }
+  } catch {
+    $('history-note').textContent = '本浏览器无法读取历史，仍可导出本次生成的记录。';
+  }
+}
+
+function saveHistory() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(historyRows));
+    $('history-note').textContent = '本浏览器最多保存最近 50 条。';
+  } catch {
+    $('history-note').textContent = '本浏览器无法保存历史，请在关闭页面前导出 CSV。';
+  }
+}
+
+function renderHistory() {
+  $('history-count').textContent = '(' + historyRows.length + '/50)';
+  $('export').disabled = !historyRows.length;
+  $('history').replaceChildren(...historyRows.map(row => {
+    const item = document.createElement('li');
+    const name = document.createElement('strong');
+    name.textContent = row.medium + ' / ' + row.source + ' · ' + row.campaign;
+    const date = document.createElement('small');
+    date.textContent = new Date(row.time).toLocaleString();
+    const link = document.createElement('a');
+    link.href = row.url;
+    link.textContent = row.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    item.append(name, date, link);
+    return item;
+  }));
+}
+
+$('export').addEventListener('click', () => {
+  const quote = data => '"' + data.replaceAll('"', '""') + '"';
+  const csv = [csvFields.join(','), ...historyRows.map(row => csvFields.map(field => quote(row[field])).join(','))].join('\r\n');
+  const blob = new Blob(['\uFEFF', csv, '\r\n'], { type: 'text/csv;charset=utf-8' });
+  const localUrl = URL.createObjectURL(blob);
+  const download = document.createElement('a');
+  download.href = localUrl;
+  download.download = 'utm-history.csv';
+  document.body.append(download);
+  download.click();
+  download.remove();
+  setTimeout(() => URL.revokeObjectURL(localUrl), 1000);
+});
+
+initComboboxes();
+$('month').value = currentMonth();
+loadHistory();
+renderHistory();
+loadAdjacent();
+</script>
+</body>
+</html>

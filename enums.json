@@ -1,0 +1,103 @@
+{
+  "domains": [],
+  "products": [],
+  "medium": [
+    {
+      "value": "ad_network",
+      "label": "广告网络（按曝光/点击付费）",
+      "sources": []
+    },
+    {
+      "value": "cpa",
+      "label": "CPA 联盟（按注册/付费结算佣金）",
+      "sources": []
+    },
+    {
+      "value": "directory",
+      "label": "导航站付费版位",
+      "sources": []
+    },
+    {
+      "value": "tube",
+      "label": "视频站广告位",
+      "sources": []
+    },
+    {
+      "value": "kol",
+      "label": "付费达人/博主推广",
+      "sources": [
+        { "value": "x", "label": "X" },
+        { "value": "youtube", "label": "YouTube" },
+        { "value": "instagram", "label": "Instagram" },
+        { "value": "onlyfans", "label": "OnlyFans" }
+      ]
+    },
+    {
+      "value": "community",
+      "label": "社群付费推广帖（Reddit/Discord/TG）",
+      "sources": [
+        { "value": "reddit", "label": "Reddit" },
+        { "value": "discord", "label": "Discord" },
+        { "value": "telegram", "label": "Telegram" }
+      ]
+    },
+    {
+      "value": "organic_social",
+      "label": "自有账号的免费内容（主页、帖子）",
+      "sources": [
+        { "value": "x", "label": "X" },
+        { "value": "reddit", "label": "Reddit" },
+        { "value": "telegram", "label": "Telegram" },
+        { "value": "youtube", "label": "YouTube" },
+        { "value": "instagram", "label": "Instagram" }
+      ]
+    },
+    {
+      "value": "paid_social",
+      "label": "信息流广告（Meta/TikTok/X）",
+      "sources": [
+        { "value": "meta", "label": "Meta" },
+        { "value": "tiktok", "label": "TikTok" },
+        { "value": "x", "label": "X" }
+      ]
+    },
+    {
+      "value": "paid_search",
+      "label": "Google 搜索广告",
+      "sources": [
+        { "value": "google", "label": "Google" }
+      ]
+    },
+    {
+      "value": "paid_pmax",
+      "label": "Google PMax",
+      "sources": [
+        { "value": "google", "label": "Google" }
+      ]
+    },
+    {
+      "value": "tg_ads",
+      "label": "Telegram 官方广告",
+      "sources": [
+        { "value": "telegram", "label": "Telegram" }
+      ]
+    }
+  ],
+  "geo": [
+    { "value": "us", "label": "美国" },
+    { "value": "ca", "label": "加拿大" },
+    { "value": "uk", "label": "英国" },
+    { "value": "au", "label": "澳大利亚" },
+    { "value": "de", "label": "德国" },
+    { "value": "global", "label": "不限" }
+  ],
+  "goal": [
+    { "value": "traffic", "label": "引流访问（对应 page_view）" },
+    { "value": "view", "label": "看剧/看内容（对应 view_content）" },
+    { "value": "reg", "label": "注册（对应 sign_up）" },
+    { "value": "trial", "label": "开始试用（对应 start_trial）" },
+    { "value": "purchase", "label": "付费（对应 purchase，首购、充值、订阅都算）" },
+    { "value": "install", "label": "添加到主屏（仅 PWA；H5 用户不适用）" },
+    { "value": "retarget", "label": "召回老用户（按 purchase 或 sign_up 看效果）" }
+  ]
+}
