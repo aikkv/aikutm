@@ -168,6 +168,8 @@ const GTM_ID = 'GTM-NPWF7NVP';
   .button:hover:not(:disabled) { background: #e4f3e2; }
   .primary { color: #fff; background: var(--green); border-color: var(--green); }
   .primary:hover:not(:disabled) { background: #236049; }
+  .button.danger { color: #8b2723; border-color: #dfada9; background: #fff6f5; }
+  .button.danger:hover:not(:disabled) { background: #f8dedc; }
   .button:disabled, fieldset:disabled { opacity: .58; cursor: default; }
   .actions { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
   .side { display: grid; gap: 16px; min-width: 0; }
@@ -183,9 +185,19 @@ const GTM_ID = 'GTM-NPWF7NVP';
   .checks li:last-child { border-bottom: 0; }
   .passed { color: #28543b; }
   #history-card { margin: 16px 0 32px; }
+  .history-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .history-confirm { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: .82rem; color: #8b2723; font-weight: 600; }
   .history { max-height: 320px; overflow: auto; }
-  .history li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+  .history li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; align-items: center; }
+  .history-meta { display: inline-flex; align-items: center; gap: 8px; justify-self: end; }
   .history small { color: var(--muted); }
+  .history-del {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 24px; height: 24px; padding: 0; border: 0; border-radius: 5px;
+    background: transparent; color: #6e7f76; font-size: 1rem; line-height: 1;
+    cursor: pointer;
+  }
+  .history-del:hover { background: #f6dedc; color: #8b2723; }
   .history a { color: var(--green); font: .78rem var(--mono); grid-column: 1 / -1; }
   @media (max-width: 880px) {
     .wrap { width: min(690px, calc(100% - 32px)); }
@@ -537,13 +549,28 @@ const GTM_ID = 'GTM-NPWF7NVP';
   </div>
 
   <section class="card" id="history-card" aria-labelledby="history-title">
-    <div class="heading"><h2 id="history-title">生成历史 <small id="history-count"></small></h2><button id="export" class="button" type="button" disabled>导出 CSV</button></div>
+    <div class="heading">
+      <h2 id="history-title">生成历史 <small id="history-count"></small></h2>
+      <div class="history-actions">
+        <button id="clear-history" class="button" type="button" disabled>清空</button>
+        <span id="clear-confirm" class="history-confirm" hidden>
+          <span>确定清空全部历史？</span>
+          <button id="clear-confirm-yes" class="button danger" type="button">确认清空</button>
+          <button id="clear-confirm-no" class="button" type="button">取消</button>
+        </span>
+        <button id="export" class="button" type="button" disabled>导出 CSV</button>
+      </div>
+    </div>
     <p id="history-note" class="empty">本浏览器最多保存最近 50 条。</p>
     <ul id="history" class="history"></ul>
   </section>
 </main>
 <script>
 'use strict';
+
+// PostHog 配置（默认留空；填入 POSTHOG_KEY 后自动加载 posthog-js 并在生成时上报 utm_link_generated）
+const POSTHOG_KEY = '';
+const POSTHOG_HOST = '';
 
 const STORAGE_KEY = 'utm-tool-history-v2';
 const CACHE_PREFIX = 'utm-tool-cache-v3:';
@@ -665,9 +692,39 @@ function createEventId() {
   ].join('-');
 }
 
+function compactParams(obj) {
+  const out = {};
+  for (const [key, val] of Object.entries(obj)) {
+    if (val !== '' && val !== null && val !== undefined) out[key] = val;
+  }
+  return out;
+}
+
 function pushDataLayerEvent(event, params) {
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({ event, event_id: createEventId(), ...params });
+}
+
+function initPostHog() {
+  const key = String(POSTHOG_KEY || '').trim();
+  if (!key) return;
+  const host = String(POSTHOG_HOST || '').trim() || 'https://us.i.posthog.com';
+  const assetsHost = host.replace('.i.posthog.com', '-assets.i.posthog.com');
+  !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split('.');2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement('script')).type='text/javascript',p.crossOrigin='anonymous',p.async=!0,p.src=assetsHost+'/static/array.js',(r=t.getElementsByTagName('script')[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a='posthog',u.people=u.people||[],u.toString=function(t){var e='posthog';return'posthog'!==a&&(e+='.'+a),t||(e+=' (stub)'),e},u.people.toString=function(){return u.toString(1)+'.people (stub)'},o='init capture register register_once unregister opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing reset'.split(' '),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+  window.posthog.init(key, {
+    api_host: host,
+    autocapture: false,
+    capture_pageview: false,
+    capture_pageleave: false,
+    disable_session_recording: true
+  });
+}
+
+function capturePostHogEvent(event, params) {
+  if (!String(POSTHOG_KEY || '').trim()) return;
+  if (window.posthog && typeof window.posthog.capture === 'function') {
+    window.posthog.capture(event, params);
+  }
 }
 
 /* Field localStorage cache */
@@ -1415,6 +1472,21 @@ function generatorData() {
   };
   const url = buildFinalUrl(landingResult.parsed, params);
 
+  const eventParams = compactParams({
+    final_url: url,
+    landing_host: landingResult.parsed.hostname,
+    utm_medium: medium,
+    utm_source: source,
+    utm_campaign: campaign,
+    utm_content: content,
+    utm_term: term,
+    utm_id: utmId,
+    product,
+    geo,
+    goal,
+    month
+  });
+
   return {
     time: new Date().toISOString(),
     medium,
@@ -1423,6 +1495,7 @@ function generatorData() {
     content,
     term,
     url,
+    eventParams,
     cacheSnapshot: {
       'landing-url': landingResult.raw,
       source,
@@ -1446,7 +1519,7 @@ $('generator').addEventListener('submit', event => {
   const error = $('generator-error');
   try {
     const result = generatorData();
-    const { cacheSnapshot, ...row } = result;
+    const { cacheSnapshot, eventParams, ...row } = result;
     error.hidden = true;
     lastGenerated = row;
     $('generated-url').value = row.url;
@@ -1459,11 +1532,8 @@ $('generator').addEventListener('submit', event => {
       if (fieldVal) recordFieldCache(fieldId, fieldVal);
     }
 
-    pushDataLayerEvent('utm_generate', {
-      utm_medium: row.medium,
-      utm_source: row.source,
-      utm_campaign: row.campaign
-    });
+    pushDataLayerEvent('utm_generate', eventParams);
+    capturePostHogEvent('utm_link_generated', eventParams);
     historyRows = [row, ...historyRows].slice(0, 50);
     saveHistory();
     renderHistory();
@@ -1489,10 +1559,11 @@ $('copy').addEventListener('click', async () => {
     copied = document.execCommand('copy');
   }
   $('copy-status').textContent = copied ? '已复制。' : '已选中链接，请手动复制。';
-  pushDataLayerEvent('utm_copy', {
+  pushDataLayerEvent('utm_copy', compactParams({
+    final_url: output.value,
     utm_medium: lastGenerated ? lastGenerated.medium : value('medium'),
     utm_source: lastGenerated ? lastGenerated.source : value('source')
-  });
+  }));
 });
 
 function inspectLink(link) {
@@ -1659,24 +1730,68 @@ function saveHistory() {
   }
 }
 
+function resetClearConfirm() {
+  $('clear-confirm').hidden = true;
+  $('clear-history').hidden = false;
+  $('clear-history').disabled = !historyRows.length;
+}
+
 function renderHistory() {
   $('history-count').textContent = '(' + historyRows.length + '/50)';
   $('export').disabled = !historyRows.length;
-  $('history').replaceChildren(...historyRows.map(row => {
+  resetClearConfirm();
+  $('history').replaceChildren(...historyRows.map((row, idx) => {
     const item = document.createElement('li');
     const name = document.createElement('strong');
     name.textContent = row.medium + ' / ' + row.source + ' · ' + row.campaign;
+    const meta = document.createElement('span');
+    meta.className = 'history-meta';
     const date = document.createElement('small');
     date.textContent = new Date(row.time).toLocaleString();
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'history-del';
+    delBtn.dataset.index = String(idx);
+    delBtn.textContent = '×';
+    delBtn.title = '删除此条记录';
+    delBtn.setAttribute('aria-label', '删除历史记录 ' + row.campaign);
+    meta.append(date, delBtn);
     const link = document.createElement('a');
     link.href = row.url;
     link.textContent = row.url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    item.append(name, date, link);
+    item.append(name, meta, link);
     return item;
   }));
 }
+
+$('history').addEventListener('click', event => {
+  const delBtn = event.target.closest('.history-del');
+  if (!delBtn) return;
+  const idx = Number(delBtn.dataset.index);
+  if (!Number.isInteger(idx) || idx < 0 || idx >= historyRows.length) return;
+  historyRows.splice(idx, 1);
+  saveHistory();
+  renderHistory();
+});
+
+$('clear-history').addEventListener('click', () => {
+  if (!historyRows.length) return;
+  $('clear-history').hidden = true;
+  $('clear-confirm').hidden = false;
+  $('clear-confirm-yes').focus();
+});
+
+$('clear-confirm-no').addEventListener('click', () => {
+  resetClearConfirm();
+});
+
+$('clear-confirm-yes').addEventListener('click', () => {
+  historyRows = [];
+  saveHistory();
+  renderHistory();
+});
 
 $('export').addEventListener('click', () => {
   const quote = data => '"' + data.replaceAll('"', '""') + '"';
@@ -1692,6 +1807,7 @@ $('export').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(localUrl), 1000);
 });
 
+initPostHog();
 initComboboxes();
 $('month').value = currentMonth();
 loadHistory();
