@@ -54,10 +54,11 @@
     },
     {
       "value": "paid_social",
-      "label": "信息流广告（Meta/TikTok/X）",
+      "label": "信息流广告（Meta/TikTok/Kwai/X）",
       "sources": [
         { "value": "meta", "label": "Meta" },
         { "value": "tiktok", "label": "TikTok" },
+        { "value": "kwai", "label": "Kwai" },
         { "value": "x", "label": "X" }
       ]
     },
@@ -98,5 +99,16 @@
     { "value": "pass", "label": "买畅看卡（pass_purchase）" },
     { "value": "retarget", "label": "召回老用户（看回访和复充）" },
     { "value": "install", "label": "添加到主屏（仅 PWA）" }
-  ]
+  ],
+  "ad_accounts": {
+    "meta": [
+      { "value": "fb01", "label": "Meta 第 1 个账户" }
+    ],
+    "tiktok": [
+      { "value": "tt01", "label": "TikTok 第 1 个账户" }
+    ],
+    "kwai": [
+      { "value": "kw01", "label": "Kwai 第 1 个账户（未开户，备用）" }
+    ]
+  }
 }

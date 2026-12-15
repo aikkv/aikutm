@@ -342,7 +342,7 @@ const GTM_ID = 'GTM-NPWF7NVP';
             </div>
           </div>
 
-          <!-- 4-8. Campaign：产品 + 地区 + 目标 + 月份 + 活动名 -->
+          <!-- 4-8. Campaign：产品 + 广告账户 + 地区 + 目标 + 月份 + 活动名 -->
           <div class="section">
             <div class="grid">
               <div class="field">
@@ -367,6 +367,18 @@ const GTM_ID = 'GTM-NPWF7NVP';
                   </div>
                   <p id="norm-product" class="norm-hint" hidden></p>
                 </div>
+              </div>
+
+              <div class="field" id="account-field" hidden>
+                <div class="field-head">
+                  <label for="account">广告账户代号 <small>信息流广告必选 *</small></label>
+                  <span class="info-wrap align-left">
+                    <button type="button" class="info-btn" aria-label="查看广告账户代号说明" aria-expanded="false" aria-describedby="tip-account">ⓘ</button>
+                    <span class="tooltip" id="tip-account" role="tooltip">示例：fb01，会拼在产品后面；网站按它找对应账户的像素，不选就分不清是哪个账户带来的</span>
+                  </span>
+                </div>
+                <p class="field-desc">这条链接投在哪个广告账户。每个账户有自己的像素，选错或不选，转化会记错账户。</p>
+                <div class="field-control"><select id="account"></select></div>
               </div>
 
               <div class="field">
@@ -464,7 +476,7 @@ const GTM_ID = 'GTM-NPWF7NVP';
                 </div>
               </div>
             </div>
-            <p class="hint">活动名会拼成 产品_地区_目标_年月_活动名，空的自动跳过。</p>
+            <p class="hint">活动名会拼成 产品_广告账户_地区_目标_年月_活动名，空的自动跳过。</p>
           </div>
 
           <!-- 更多选项（默认折叠）：素材名 / 关键词 / 平台系列 ID -->
@@ -625,11 +637,13 @@ const MACRO = /^[^\s&#]*$/;
 const HOST_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const TLD_LABEL = /^(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/;
 const IPV4 = /^(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+const ACCOUNT = /^[a-z][a-z0-9]*$/;
+const ACCOUNT_MEDIUM = 'paid_social';
 const $ = id => document.getElementById(id);
 const value = id => $(id).value;
 const networkMedium = medium => medium === 'ad_network' || medium === 'cpa';
 const tracked = ['utm_medium', 'utm_source', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id', 'click_id'];
-const fields = ['landing-url', 'medium', 'source', 'product', 'geo', 'goal', 'month', 'campaign-part', 'content-part', 'term', 'utm-id'];
+const fields = ['landing-url', 'medium', 'source', 'product', 'account', 'geo', 'goal', 'month', 'campaign-part', 'content-part', 'term', 'utm-id'];
 const slugFields = ['source', 'product', 'geo', 'goal', 'campaign-part', 'content-part', 'term', 'utm-id'];
 const comboFields = [
   { id: 'landing-url', cacheKey: 'landing_url', normalize: false },
@@ -887,6 +901,20 @@ function readConfig(json) {
   const products = readEnumList(json.products, 'products', v => SLUG.test(v), '须为小写字母、数字或下划线。', true);
   const geo = readEnumList(json.geo, 'geo', v => SLUG.test(v), '须为小写字母、数字或下划线。');
   const goal = readEnumList(json.goal, 'goal', v => SLUG.test(v), '须为小写字母、数字或下划线。');
+  const adAccounts = new Map();
+  if (json.ad_accounts !== undefined) {
+    if (!isObject(json.ad_accounts)) throw new Error('ad_accounts 须为 JSON 对象（键是 Source，值是账户列表）。');
+    const seenCodes = new Set();
+    for (const [src, list] of Object.entries(json.ad_accounts)) {
+      if (!SLUG.test(src)) throw new Error('ad_accounts 的 Source 名称无效：' + src);
+      const items = readEnumList(list, 'ad_accounts.' + src, v => ACCOUNT.test(v), '须为小写字母开头、只含小写字母和数字（如 fb01）。');
+      for (const item of items) {
+        if (seenCodes.has(item.value)) throw new Error('ad_accounts 包含重复代号：' + item.value);
+        seenCodes.add(item.value);
+      }
+      adAccounts.set(src, items);
+    }
+  }
 
   if (!Array.isArray(json.medium) || !json.medium.length) {
     throw new Error('缺少有效的 medium 配置列表。');
@@ -961,6 +989,7 @@ function readConfig(json) {
     products,
     geo,
     goal,
+    adAccounts,
     mediumList,
     mediumMap,
     allSources,
@@ -1002,7 +1031,25 @@ function sourceMacros(medium, source) {
   return entry ? { click_id_macro: entry.click_id_macro, campaign_id_macro: entry.campaign_id_macro } : {};
 }
 
+function accountItems(medium, source) {
+  if (medium !== ACCOUNT_MEDIUM) return [];
+  return config?.adAccounts.get(source) || [];
+}
+
+function updateAccount() {
+  const items = accountItems(value('medium'), normalizeSlug(value('source')));
+  const select = $('account');
+  const previous = select.value;
+  const options = [new Option('请选择广告账户', ''), ...items.map(item => new Option(optionText(item), item.value))];
+  select.replaceChildren(...options);
+  if (items.some(item => item.value === previous)) select.value = previous;
+  else if (items.length === 1) select.value = items[0].value;
+  $('account-field').hidden = !items.length;
+  if (!items.length) select.removeAttribute('aria-invalid');
+}
+
 function updateMacros() {
+  updateAccount();
   const normalizedSource = normalizeSlug(value('source'));
   const macros = sourceMacros(value('medium'), normalizedSource);
   const campaignMacro = value('medium') === 'ad_network' ? macros.campaign_id_macro : '';
@@ -1513,6 +1560,8 @@ function generatorData() {
   const medium = value('medium');
   const source = value('source');
   const product = value('product');
+  const accountOptions = accountItems(medium, source);
+  const account = accountOptions.length ? value('account') : '';
   const geo = value('geo');
   const goal = value('goal');
   const month = value('month');
@@ -1530,6 +1579,7 @@ function generatorData() {
     ['medium', config.mediumMap.has(medium), '请选择 Medium（流量类别）。'],
     ['source', Boolean(source) && SLUG.test(source), '请填写 Source（平台/合作方）。'],
     ['month', !month || MONTH.test(month), '月份须为 6 位数字（YYYYMM，如 202612），或留空。'],
+    ['account', !accountOptions.length || accountOptions.some(item => item.value === account), '信息流广告须选择广告账户代号，否则转化分不清是哪个账户的。'],
     ['product', hasCampaignCore, '产品和活动名至少填一项。'],
     ['campaign-part', hasCampaignCore, '产品和活动名至少填一项。']
   ];
@@ -1542,7 +1592,7 @@ function generatorData() {
     throw new Error(message);
   }
 
-  const campaign = [product, geo, goal, month, campaignPart].filter(Boolean).join('_');
+  const campaign = [product, account, geo, goal, month, campaignPart].filter(Boolean).join('_');
   const content = contentPart;
   const params = {
     utm_medium: medium,
@@ -1565,6 +1615,7 @@ function generatorData() {
     utm_term: term,
     utm_id: utmId,
     product,
+    ad_account: account,
     geo,
     goal,
     month
