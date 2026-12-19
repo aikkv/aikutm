@@ -187,8 +187,26 @@ const GTM_ID = 'GTM-NPWF7NVP';
   .actions { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
   .side { display: grid; gap: 16px; min-width: 0; }
   .result { background: var(--mint); border-color: #bbd7b9; }
-  #generated-url, #paste { font: .81rem/1.55 var(--mono); overflow-wrap: anywhere; }
+  #generated-url, #paste, #short-url-output, #short-slug, #short-endpoint-input { font: .81rem/1.55 var(--mono); overflow-wrap: anywhere; }
   #generated-url { background: #f6fff3; }
+  .short-url-body { display: flex; flex-direction: column; gap: 9px; }
+  .short-url-meta { display: inline-flex; align-items: center; gap: 6px; font-size: .76rem; color: var(--muted); }
+  .short-key-pill { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: .72rem; font-weight: 600; background: #e8f1e8; color: var(--muted); border: 1px solid #c4d7c3; }
+  .short-key-pill.is-set { background: #e1f5e4; color: #194d3c; border-color: #9ec9a3; }
+  .short-settings { padding: 10px 12px; border-radius: 9px; background: #f6fff3; border: 1px solid #c3dcc1; display: flex; flex-direction: column; gap: 8px; }
+  .short-settings-row { display: flex; flex-direction: column; gap: 4px; }
+  .short-settings-row label { font-size: .76rem; font-weight: 600; color: var(--muted); }
+  .short-settings-row input { min-height: 36px; padding: 5px 9px; font-size: .82rem; }
+  .short-settings-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .short-settings-actions .button { min-height: 34px; padding: 4px 10px; font-size: .8rem; }
+  .short-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+  .short-controls input { min-height: 38px; padding: 6px 9px; }
+  .short-controls .button { min-height: 38px; padding: 6px 12px; white-space: nowrap; }
+  .short-output-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+  #short-url-output { min-height: 38px; padding: 6px 9px; background: #fffef9; color: var(--green); font-weight: 600; }
+  .short-output-row .button { min-height: 38px; padding: 6px 12px; white-space: nowrap; }
+  .short-notice { font-size: .78rem; line-height: 1.45; margin: 0; }
+  .short-status { font-size: .78rem; line-height: 1.45; margin: 0; }
   .error { color: #8b2723; font-size: .84rem; }
   .warning { color: var(--warn-text); background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 6px; padding: 2px 7px; font-size: .78rem; display: inline-block; }
   #verdict.warning { padding: 3px 9px; font-weight: 600; }
@@ -575,6 +593,50 @@ const GTM_ID = 'GTM-NPWF7NVP';
           <p id="copy-status" class="hint" role="status"></p>
         </div>
       </section>
+
+      <section class="card" id="short-url-box" aria-labelledby="short-url-title">
+        <div class="heading">
+          <h2 id="short-url-title">短链接（cmtv.me）</h2>
+          <span class="short-url-meta">
+            <span id="short-key-status" class="short-key-pill">未设置 API Key</span>
+            <button type="button" id="short-settings-toggle" class="link-btn" aria-expanded="false" aria-controls="short-settings">设置</button>
+          </span>
+        </div>
+
+        <div class="short-url-body">
+          <div id="short-settings" class="short-settings" hidden>
+            <div class="short-settings-row">
+              <label for="short-api-key-input">短链 API Key（仅保存在本机浏览器 localStorage）</label>
+              <input id="short-api-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 SHORTEN_API_KEY">
+            </div>
+            <div class="short-settings-row">
+              <label for="short-endpoint-input">建链接口地址（默认 https://cmtv.me/api/shorten）</label>
+              <input id="short-endpoint-input" type="url" autocomplete="off" spellcheck="false" placeholder="https://cmtv.me/api/shorten">
+            </div>
+            <div class="short-settings-actions">
+              <button type="button" id="short-settings-save" class="button primary">保存设置</button>
+              <button type="button" id="short-settings-clear" class="button danger">清除 Key</button>
+              <button type="button" id="short-settings-reset-endpoint" class="link-btn">恢复默认地址</button>
+            </div>
+          </div>
+
+          <div class="short-controls">
+            <input id="short-slug" type="text" maxlength="32" spellcheck="false" autocapitalize="none" autocomplete="off"
+              placeholder="自定义短码（选填，3-32 位字母/数字/_/-）" aria-label="自定义短码（选填）">
+            <button type="button" id="short-generate" class="button primary" disabled>生成短链接</button>
+          </div>
+
+          <p id="short-notice" class="short-notice" hidden></p>
+
+          <div id="short-output-row" class="short-output-row" hidden>
+            <input id="short-url-output" type="text" readonly aria-label="生成的短链接">
+            <button type="button" id="short-copy" class="button">复制短链</button>
+          </div>
+
+          <p id="short-status" class="short-status hint" role="status" hidden></p>
+        </div>
+      </section>
+
       <section class="card" aria-labelledby="validator-title">
         <div class="heading"><h2 id="validator-title">校验链接</h2><small>仅查格式与必填</small></div>
         <form id="validator" novalidate>
@@ -631,6 +693,12 @@ const STORAGE_KEY = 'utm-tool-history-v2';
 const MAKER_KEY = 'utm-tool-maker';
 const CACHE_PREFIX = 'utm-tool-cache-v3:';
 const CACHE_LIMIT = 30;
+const SHORT_API_KEY_STORAGE = 'utm-tool-shortener-api-key';
+const SHORT_ENDPOINT_STORAGE = 'utm-tool-shortener-endpoint';
+const DEFAULT_SHORT_ENDPOINT = 'https://cmtv.me/api/shorten';
+const SHORT_ALLOWED_HOSTS = new Set(['cmtv.me', 'creamtv.online', 'creamtv.app']);
+const SHORT_BLOCKED_MAIN_HOSTS = new Set(['creamtv.ai', 'creamtv.tv']);
+const SHORT_SLUG_REGEX = /^[a-zA-Z0-9_-]{3,32}$/;
 const SLUG = /^[a-z0-9_]+$/;
 const MONTH = /^(?!0000)[0-9]{4}(0[1-9]|1[0-2])$/;
 const MACRO = /^[^\s&#]*$/;
@@ -1660,6 +1728,8 @@ $('generator').addEventListener('submit', event => {
     $('copy-status').textContent = '';
     $('copy').disabled = false;
     $('inspect').disabled = false;
+    resetShortUrlResult();
+    syncShortUrlState();
 
     // Persist each used field into localStorage cache
     for (const [fieldId, fieldVal] of Object.entries(cacheSnapshot)) {
@@ -1973,7 +2043,281 @@ $('maker-edit-form').addEventListener('submit', event => {
   renderMakerUI();
 });
 
+/* Short link (cmtv.me) helpers & UI */
+function readShortApiKey() {
+  try {
+    return (localStorage.getItem(SHORT_API_KEY_STORAGE) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+function writeShortApiKey(val) {
+  const clean = String(val || '').trim();
+  try {
+    if (clean) localStorage.setItem(SHORT_API_KEY_STORAGE, clean);
+    else localStorage.removeItem(SHORT_API_KEY_STORAGE);
+  } catch {
+    // Ignore storage errors
+  }
+  return clean;
+}
+
+function readShortEndpoint() {
+  try {
+    const saved = (localStorage.getItem(SHORT_ENDPOINT_STORAGE) || '').trim();
+    return saved || DEFAULT_SHORT_ENDPOINT;
+  } catch {
+    return DEFAULT_SHORT_ENDPOINT;
+  }
+}
+
+function writeShortEndpoint(val) {
+  const clean = String(val || '').trim();
+  try {
+    if (clean && clean !== DEFAULT_SHORT_ENDPOINT) {
+      localStorage.setItem(SHORT_ENDPOINT_STORAGE, clean);
+    } else {
+      localStorage.removeItem(SHORT_ENDPOINT_STORAGE);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return clean || DEFAULT_SHORT_ENDPOINT;
+}
+
+function checkShortTargetUrl(rawUrl) {
+  const urlStr = String(rawUrl || '').trim();
+  if (!urlStr) return { ok: false, reason: '' };
+  let parsed;
+  try {
+    parsed = new URL(urlStr);
+  } catch {
+    return { ok: false, reason: '当前链接格式无效，无法生成短链接。' };
+  }
+  if (parsed.protocol !== 'https:') {
+    return { ok: false, reason: '短链接仅支持 https:// 开头的素站链接。' };
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (SHORT_BLOCKED_MAIN_HOSTS.has(host)) {
+    return {
+      ok: false,
+      reason: '不支持为成人主站（' + host + '）直跳生成短链接，请改用素站域名：cmtv.me / creamtv.online / creamtv.app。'
+    };
+  }
+  if (!SHORT_ALLOWED_HOSTS.has(host)) {
+    return {
+      ok: false,
+      reason: '当前域名（' + host + '）不在短链白名单中，仅支持：cmtv.me / creamtv.online / creamtv.app。'
+    };
+  }
+  if (host === 'cmtv.me' && (parsed.pathname === '/go' || parsed.pathname.startsWith('/go/'))) {
+    return { ok: false, reason: '当前链接已是短链接，无需重复缩短。' };
+  }
+  return { ok: true, host };
+}
+
+function renderShortSettingsStatus() {
+  const hasKey = Boolean(readShortApiKey());
+  const pill = $('short-key-status');
+  pill.textContent = hasKey ? 'API Key 已设置' : '未设置 API Key';
+  pill.classList.toggle('is-set', hasKey);
+  $('short-settings-clear').disabled = !hasKey;
+}
+
+function setShortStatus(text, tone = 'hint') {
+  const el = $('short-status');
+  if (!text) {
+    el.textContent = '';
+    el.hidden = true;
+    el.className = 'short-status hint';
+    return;
+  }
+  el.textContent = text;
+  el.className = 'short-status ' + tone;
+  el.hidden = false;
+}
+
+function resetShortUrlResult() {
+  $('short-url-output').value = '';
+  $('short-output-row').hidden = true;
+  setShortStatus('');
+}
+
+function syncShortUrlState() {
+  const longUrl = value('generated-url').trim();
+  const notice = $('short-notice');
+  const genBtn = $('short-generate');
+
+  if (!longUrl) {
+    genBtn.disabled = true;
+    notice.textContent = '';
+    notice.hidden = true;
+    notice.className = 'short-notice';
+    return;
+  }
+
+  const check = checkShortTargetUrl(longUrl);
+  if (!check.ok) {
+    genBtn.disabled = true;
+    notice.textContent = check.reason;
+    notice.className = 'short-notice warning';
+    notice.hidden = false;
+  } else {
+    genBtn.disabled = false;
+    notice.textContent = '';
+    notice.hidden = true;
+    notice.className = 'short-notice';
+  }
+}
+
+function toggleShortSettings(forceOpen) {
+  const panel = $('short-settings');
+  const toggleBtn = $('short-settings-toggle');
+  const open = typeof forceOpen === 'boolean' ? forceOpen : panel.hidden;
+  panel.hidden = !open;
+  toggleBtn.setAttribute('aria-expanded', String(open));
+  if (open) {
+    $('short-api-key-input').value = readShortApiKey();
+    $('short-endpoint-input').value = readShortEndpoint();
+    $('short-api-key-input').focus();
+  }
+}
+
+$('short-settings-toggle').addEventListener('click', () => toggleShortSettings());
+
+$('short-settings-save').addEventListener('click', () => {
+  const key = writeShortApiKey($('short-api-key-input').value);
+  const rawEndpoint = $('short-endpoint-input').value.trim();
+  if (rawEndpoint) {
+    try {
+      const parsed = new URL(rawEndpoint);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        setShortStatus('接口地址须以 https:// 或 http:// 开头。', 'error');
+        return;
+      }
+    } catch {
+      setShortStatus('接口地址格式不正确。', 'error');
+      return;
+    }
+  }
+  writeShortEndpoint(rawEndpoint);
+  renderShortSettingsStatus();
+  toggleShortSettings(false);
+  setShortStatus(key ? '短链设置已保存到本机浏览器。' : '已保存（当前未设置 API Key）。', 'passed');
+});
+
+$('short-settings-clear').addEventListener('click', () => {
+  writeShortApiKey('');
+  $('short-api-key-input').value = '';
+  renderShortSettingsStatus();
+  setShortStatus('已清除本机保存的 API Key。', 'hint');
+});
+
+$('short-settings-reset-endpoint').addEventListener('click', () => {
+  writeShortEndpoint('');
+  $('short-endpoint-input').value = DEFAULT_SHORT_ENDPOINT;
+  setShortStatus('已恢复默认建链地址：' + DEFAULT_SHORT_ENDPOINT, 'hint');
+});
+
+$('short-slug').addEventListener('input', () => {
+  $('short-slug').removeAttribute('aria-invalid');
+});
+
+$('short-generate').addEventListener('click', async () => {
+  const longUrl = value('generated-url').trim();
+  const check = checkShortTargetUrl(longUrl);
+  if (!check.ok) {
+    syncShortUrlState();
+    return;
+  }
+
+  const slugInput = $('short-slug');
+  const customSlug = slugInput.value.trim();
+  if (customSlug && !SHORT_SLUG_REGEX.test(customSlug)) {
+    slugInput.setAttribute('aria-invalid', 'true');
+    slugInput.focus();
+    setShortStatus('自定义短码格式不正确：仅允许 3-32 位字母、数字、下划线或连字符（[a-zA-Z0-9_-]{3,32}）。', 'error');
+    return;
+  }
+  slugInput.removeAttribute('aria-invalid');
+
+  const apiKey = readShortApiKey();
+  if (!apiKey) {
+    toggleShortSettings(true);
+    setShortStatus('请先填写并保存短链 API Key，再生成短链接。', 'error');
+    return;
+  }
+
+  const endpoint = readShortEndpoint();
+  const genBtn = $('short-generate');
+  genBtn.disabled = true;
+  setShortStatus('正在生成短链接…', 'hint');
+
+  try {
+    const payload = { targetUrl: longUrl };
+    if (customSlug) payload.slug = customSlug;
+
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + apiKey
+      },
+      body: JSON.stringify(payload)
+    });
+
+    let data = null;
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        setShortStatus((data && data.error) || 'API Key 无效或未授权（401），请点击右上角「设置」核对。', 'error');
+      } else if (response.status === 409) {
+        setShortStatus((data && data.error) || '该自定义短码已被占用（409），请更换其他短码。', 'error');
+      } else {
+        setShortStatus((data && data.error) || ('生成短链接失败（HTTP ' + response.status + '）。'), 'error');
+      }
+      return;
+    }
+
+    if (!data || typeof data.shortUrl !== 'string' || !data.shortUrl) {
+      setShortStatus('接口返回格式异常，未包含 shortUrl。', 'error');
+      return;
+    }
+
+    $('short-url-output').value = data.shortUrl;
+    $('short-output-row').hidden = false;
+    setShortStatus('短链接已生成（slug: ' + (data.slug || '') + '）。', 'passed');
+  } catch (err) {
+    setShortStatus('请求短链服务失败：' + (err && err.message ? err.message : '网络异常或跨域被拦截。'), 'error');
+  } finally {
+    syncShortUrlState();
+  }
+});
+
+$('short-copy').addEventListener('click', async () => {
+  const output = $('short-url-output');
+  if (!output.value) return;
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(output.value);
+    copied = true;
+  } catch {
+    output.focus();
+    output.select();
+    copied = document.execCommand('copy');
+  }
+  setShortStatus(copied ? '已复制短链接。' : '已选中短链接，请手动复制。', 'passed');
+});
+
 renderMakerUI();
+renderShortSettingsStatus();
+syncShortUrlState();
 initComboboxes();
 $('month').value = currentMonth();
 loadHistory();
