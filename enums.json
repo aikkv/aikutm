@@ -1,18 +1,5 @@
 {
-  "domains": [
-    {
-      "value": "https://creamtv.app",
-      "label": "SEO 落地页"
-    },
-    {
-      "value": "https://creamtv.online",
-      "label": "广告落地页"
-    },
-    {
-      "value": "https://cmtv.me",
-      "label": "社交 / KOL 落地页"
-    }
-  ],
+  "domains": [],
   "products": [],
   "medium": [
     {
