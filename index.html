@@ -596,7 +596,7 @@ const GTM_ID = 'GTM-NPWF7NVP';
 
       <section class="card" id="short-url-box" aria-labelledby="short-url-title">
         <div class="heading">
-          <h2 id="short-url-title">短链接（cmtv.me）</h2>
+          <h2 id="short-url-title">短链接生成</h2>
           <span class="short-url-meta">
             <span id="short-key-status" class="short-key-pill">未设置 API Key</span>
             <button type="button" id="short-settings-toggle" class="link-btn" aria-expanded="false" aria-controls="short-settings">设置</button>
@@ -638,7 +638,7 @@ const GTM_ID = 'GTM-NPWF7NVP';
       </section>
 
       <section class="card" aria-labelledby="validator-title">
-        <div class="heading"><h2 id="validator-title">校验链接</h2><small>仅查格式与必填</small></div>
+        <div class="heading"><h2 id="validator-title">校验链接</h2><small>仅查原始长链接格式与必填</small></div>
         <form id="validator" novalidate>
           <fieldset id="validator-fields" disabled>
             <div class="field">
@@ -1770,12 +1770,26 @@ $('copy').addEventListener('click', async () => {
   }));
 });
 
+function isCmtvShortLink(rawLink, parsed) {
+  if (parsed) {
+    return parsed.hostname.toLowerCase() === 'cmtv.me' && /^\/go(?:\/|$)/i.test(parsed.pathname);
+  }
+  return /^cmtv\.me\/go(?:\/|$|\?|#)/i.test(rawLink);
+}
+
 function inspectLink(link) {
   const urlProblems = [];
   const urlWarnings = [];
   let parsed = null;
   if (!link) {
     urlProblems.push('请粘贴需要校验的推广链接');
+  } else if (isCmtvShortLink(link, null)) {
+    return [{
+      key: 'URL',
+      problems: ['短链接不参与 UTM 校验，请粘贴原始长链接（或点击「生成结果」里的「校验此链接」）'],
+      warnings: [],
+      detail: '符合规则'
+    }];
   } else if (!/^https?:\/\//i.test(link)) {
     urlProblems.push('须以 https:// 或 http:// 开头');
   } else {
@@ -1787,6 +1801,14 @@ function inspectLink(link) {
     } catch {
       urlProblems.push('链接格式不合法');
     }
+  }
+  if (parsed && isCmtvShortLink(link, parsed)) {
+    return [{
+      key: 'URL',
+      problems: ['短链接不参与 UTM 校验，请粘贴原始长链接（或点击「生成结果」里的「校验此链接」）'],
+      warnings: [],
+      detail: '符合规则'
+    }];
   }
   if (parsed && parsed.hash && /[?&](?:utm_[a-z0-9_]+|click_id)=/i.test(parsed.hash)) {
     urlProblems.push('检测到 # 后包含 UTM 参数，请将 UTM 放在 # 前面');
