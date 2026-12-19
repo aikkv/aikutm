@@ -189,9 +189,7 @@ const GTM_ID = 'GTM-NPWF7NVP';
   .result { background: var(--mint); border-color: #bbd7b9; }
   #generated-url, #paste, #short-url-output, #short-slug, #short-endpoint-input { font: .81rem/1.55 var(--mono); overflow-wrap: anywhere; }
   #generated-url { background: #f6fff3; }
-  .short-url-box { margin-top: 14px; padding-top: 13px; border-top: 1px solid #b8d3b6; display: flex; flex-direction: column; gap: 9px; }
-  .short-url-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .short-url-title { font-size: .88rem; font-weight: 700; color: var(--green); }
+  .short-url-body { display: flex; flex-direction: column; gap: 9px; }
   .short-url-meta { display: inline-flex; align-items: center; gap: 6px; font-size: .76rem; color: var(--muted); }
   .short-key-pill { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: .72rem; font-weight: 600; background: #e8f1e8; color: var(--muted); border: 1px solid #c4d7c3; }
   .short-key-pill.is-set { background: #e1f5e4; color: #194d3c; border-color: #9ec9a3; }
@@ -594,16 +592,18 @@ const GTM_ID = 'GTM-NPWF7NVP';
           <button class="button" type="button" id="inspect" disabled>校验此链接</button>
           <p id="copy-status" class="hint" role="status"></p>
         </div>
+      </section>
 
-        <div class="short-url-box" id="short-url-box" aria-labelledby="short-url-title">
-          <div class="short-url-head">
-            <span class="short-url-title" id="short-url-title">短链接（cmtv.me）</span>
-            <span class="short-url-meta">
-              <span id="short-key-status" class="short-key-pill">未设置 API Key</span>
-              <button type="button" id="short-settings-toggle" class="link-btn" aria-expanded="false" aria-controls="short-settings">设置</button>
-            </span>
-          </div>
+      <section class="card" id="short-url-box" aria-labelledby="short-url-title">
+        <div class="heading">
+          <h2 id="short-url-title">短链接（cmtv.me）</h2>
+          <span class="short-url-meta">
+            <span id="short-key-status" class="short-key-pill">未设置 API Key</span>
+            <button type="button" id="short-settings-toggle" class="link-btn" aria-expanded="false" aria-controls="short-settings">设置</button>
+          </span>
+        </div>
 
+        <div class="short-url-body">
           <div id="short-settings" class="short-settings" hidden>
             <div class="short-settings-row">
               <label for="short-api-key-input">短链 API Key（仅保存在本机浏览器 localStorage）</label>
@@ -636,6 +636,7 @@ const GTM_ID = 'GTM-NPWF7NVP';
           <p id="short-status" class="short-status hint" role="status" hidden></p>
         </div>
       </section>
+
       <section class="card" aria-labelledby="validator-title">
         <div class="heading"><h2 id="validator-title">校验链接</h2><small>仅查格式与必填</small></div>
         <form id="validator" novalidate>
